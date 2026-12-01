@@ -1,0 +1,110 @@
+# Data dictionary
+
+Times are strings in ISO 8601 with the Toronto UTC offset (`-04:00` in
+summer, `-05:00` in winter), millisecond precision. Empty values are `null`
+in JSON and an empty cell in CSV. In CSV, list fields are joined with `|`
+and booleans are `true` or `false`.
+
+Source column: **TTC** = from the TTC feed as published; **TTC, fixed** =
+TTC time with rideTO's A1 correction (KNOWN_ISSUES.md, issue 1); **rideTO**
+= made by rideTO.
+
+## Two field sets
+
+The tables below list every field of the `full` build. The `gtfsrt` build
+(`manifest.json` `field_set: "gtfsrt"`, the one meant for publication) keeps
+only fields with an equivalent in the TTC's GTFS-RT alerts feed, plus
+rideTO's metadata. It **leaves out**:
+
+| Field | Why |
+|---|---|
+| `feed_updated_at`, `first_feed_updated_at` | The TTC's `lastUpdated`; GTFS-RT alerts have no such field. |
+| `feed_updated_at_raw`, `active_period_start_raw`, `active_period_end_raw` | The `alerts.ttc.ca` fake-Z strings; GTFS-RT uses plain POSIX times. |
+| `content_hash` | It also covers left-out fields. |
+| `a1_corrected` | The A1 fix only ever changed left-out values. |
+
+And it **changes**: `active_period_start`/`active_period_end` (and the
+summary's `last_active_period_*`) are null for `scheduled` alerts, whose
+windows come from `alerts.ttc.ca` childAlerts closure times. For `alert`
+kind rows (from 2026-10-01) they are the feed's active period, which is what
+GTFS-RT's `active_period` carries. `manifest.json` lists the exact fields of
+each build in `revision_fields` and `alert_fields`.
+
+GTFS-RT equivalents of the kept TTC fields: `ttc_id` is the entity `id`;
+`header_text` and `description_text` are `header_text` and
+`description_text`; `active_period_*` is `active_period`; `affected_routes`
+is rideTO's reading of the alert's route (GTFS-RT `informed_entity`
+`route_id`, written `1` there and `Line 1` here; for elevators it is the
+station, where GTFS-RT gives `stop_id`s). `effect` and `categories`
+are rideTO's own classification, not the GTFS-RT `effect` enum.
+
+## Revisions (`revisions/**/*.jsonl.gz`, `revisions.csv`)
+
+One row per event. Rows are ordered by `observed_at`, then `revision_id`.
+
+| Field | Type | Meaning | Example | Source |
+|---|---|---|---|---|
+| `revision_id` | integer | Unique id of the row. Never reused. Folded repeats keep the id of the first row. | `1676` | rideTO |
+| `alert_id` | string | rideTO's id for the alert, stable across its revisions. | `ttc-scheduled-1-line1yongeuniversitytherewillbenosubways-73603` | rideTO |
+| `alert_kind` | string | Kind of alert, from `alert_id`: `alert` (service alert), `scheduled` (planned closure), `elev` (elevator or escalator). `scheduled` also holds some Line 5 and 6 live incidents (KNOWN_ISSUES.md, issue 8). | `scheduled` | rideTO |
+| `ttc_id` | string or null | The TTC's own alert id, for `alert` and `scheduled` kinds only. | `73603` | TTC |
+| `event` | string | `revision` (new or changed content), `back_in_service` (rideTO saw the elevator or escalator reported back in service; no text) or `deactivated` (the alert left the feed). | `revision` | rideTO |
+| `observed_at` | time | When rideTO's poll wrote the row. See METHODOLOGY.md. | `2026-08-10T21:06:00.536-04:00` | rideTO |
+| `feed_updated_at` | time or null | The TTC's `lastUpdated` for this content. Null on `deactivated` rows. | `2026-08-06T11:13:06.087-04:00` | TTC, fixed |
+| `feed_updated_at_raw` | string or null | The same time as the TTC feed writes it: Toronto wall clock with a fake `Z`. Rebuilt from the instant. | `2026-08-06T11:13:06.087Z` | TTC |
+| `active_period_start` | time or null | Start of the closure window, when the feed gives one (mostly planned closures). | `2026-08-10T23:59:00.000-04:00` | TTC, fixed |
+| `active_period_start_raw` | string or null | The same, as the TTC feed writes it. | `2026-08-10T23:59:00.000Z` | TTC |
+| `active_period_end` | time or null | End of the closure window. | `2026-08-11T03:30:00.000-04:00` | TTC, fixed |
+| `active_period_end_raw` | string or null | The same, as the TTC feed writes it. | `2026-08-11T03:30:00.000Z` | TTC |
+| `header_text` | string or null | The alert text. Cut at 500 characters (one row reaches the limit). Null on `deactivated` and `back_in_service` rows. | `29 Dufferin: Detour southbound via Lawrence Ave W, Caledonia Rd and Glencairn Ave due to a collision.` | TTC |
+| `description_text` | string or null | The alert's longer text. Equal to `header_text` in every row but one, where it is null (KNOWN_ISSUES.md, issue 6). | as above | TTC |
+| `effect` | string or null | rideTO's main effect: `ACCESSIBILITY_ISSUE`, `DETOUR`, `NO_SERVICE`, `SIGNIFICANT_DELAYS`, `SCHEDULED_CLOSURE`, `SHUTTLE`, `LIMITED_SERVICE`, `DISRUPTION`, `REDUCED_SERVICE`. | `DETOUR` | rideTO |
+| `categories` | list of strings or null | rideTO's categories: `ACCESSIBILITY`, `DIVERSION`, `SERVICE_DISRUPTION`, `DELAY`, `SCHEDULED_CLOSURE`, `LIMITED_SERVICE`, `SHUTTLE`. | `["DIVERSION"]` | rideTO |
+| `affected_routes` | list of strings or null | Routes, lines or (for elevators) stations the alert is about, as rideTO parsed them. | `["29"]`, `["Line 1"]`, `["Laird"]` | rideTO |
+| `content_hash` | string or null | Hash of the alert content (not of `lastUpdated`). Equal hashes mean equal content. Null on `deactivated` rows. | `2f845decfcbb500c85868fa8cbace0fc` | rideTO |
+| `repeats_folded` | integer | How many identical following revisions were folded into this row (KNOWN_ISSUES.md, issue 5). 0 for most rows. | `0` | rideTO |
+| `a1_corrected` | boolean | True when this row's TTC times were corrected for the early A1 storage bug. | `false` | rideTO |
+| `mass_deactivation` | boolean | True on a `deactivated` row from a poll that ended 20 or more alerts at once: a feed outage, not a real end (KNOWN_ISSUES.md, issue 3). | `false` | rideTO |
+
+## Alerts (`alerts.jsonl.gz`, `alerts.csv`)
+
+One row per `alert_id`, built from its published revision rows. Ordered by
+`first_observed_at`, then `alert_id`.
+
+| Field | Type | Meaning | Example | Source |
+|---|---|---|---|---|
+| `alert_id` | string | As in revisions. | `ttc-alert-29-29dufferindetoursouthboundvialawrenceavew-73987` | rideTO |
+| `alert_kind` | string | As in revisions. | `alert` | rideTO |
+| `ttc_id` | string or null | As in revisions. | `73987` | TTC |
+| `first_observed_at` | time | `observed_at` of the alert's first row. | `2026-08-12T14:19:01.625-04:00` | rideTO |
+| `last_observed_at` | time | `observed_at` of the alert's last row. | `2026-08-12T14:29:00.709-04:00` | rideTO |
+| `start_unknown` | boolean | True when the first row is a deactivation: the alert started before the archive (KNOWN_ISSUES.md, issue 2). | `false` | rideTO |
+| `status_at_snapshot` | string | `ended` if the last row is a deactivation or `back_in_service`; `end_not_recorded` if it had left the feed but no end was written (KNOWN_ISSUES.md, issue 11); else `active` (still in the feed at the end of the snapshot). | `ended` | rideTO |
+| `ended_at` | time or null | `observed_at` of the last row, when `ended`. | `2026-08-12T14:29:00.709-04:00` | rideTO |
+| `observed_minutes` | integer or null | Minutes from `first_observed_at` to `ended_at`, rounded. Null when not `ended`. | `10` | rideTO |
+| `revision_count` | integer | Published `revision` rows (after folding). | `1` | rideTO |
+| `deactivation_count` | integer | `deactivated` rows. More than 1 means the alert left and came back. | `1` | rideTO |
+| `mass_deactivation_count` | integer | How many of those were feed outages. | `0` | rideTO |
+| `first_header_text` | string or null | Text of the first revision. | `29 Dufferin: Detour southbound via ...` | TTC |
+| `last_header_text` | string or null | Text of the last revision. | as above | TTC |
+| `effects` | list of strings | Distinct `effect` values, in order of first appearance. | `["DETOUR"]` | rideTO |
+| `categories` | list of strings | Distinct categories, in order of first appearance. | `["DIVERSION"]` | rideTO |
+| `affected_routes` | list of strings | Distinct affected routes, in order of first appearance. | `["29"]` | rideTO |
+| `first_feed_updated_at` | time or null | `feed_updated_at` of the first revision. | `2026-08-12T14:17:49.270-04:00` | TTC, fixed |
+| `last_active_period_start` | time or null | `active_period_start` of the last revision. | `null` | TTC, fixed |
+| `last_active_period_end` | time or null | `active_period_end` of the last revision. | `null` | TTC, fixed |
+
+## Manifest (`manifest.json`)
+
+| Field | Meaning |
+|---|---|
+| `dataset`, `dataset_version`, `schema_version` | Names and versions. The schema version changes only when fields change. |
+| `generated_at` | When the files were built (UTC). |
+| `time_zone` | `America/Toronto`. |
+| `text_included` | False for a text-free build (TTC text fields left null). |
+| `field_set` | `gtfsrt` or `full` (see above). |
+| `scope` | `open-feed` (only kinds also in the GTFS-RT feed) or `all`. |
+| `revision_fields`, `alert_fields` | The fields this build's files hold, in order. |
+| `coverage` | First and last day and time, and `until_exclusive`, the snapshot's end. |
+| `stats` | Row counts: source rows, folded repeats, published rows, alerts, corrected and flagged rows. |
+| `files[]` | Every file with `path`, `rows` (null for documents), `bytes` and `sha256`. |
