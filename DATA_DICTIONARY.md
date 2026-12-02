@@ -31,8 +31,10 @@ GTFS-RT's `active_period` carries. `manifest.json` lists the exact fields of
 each build in `revision_fields` and `alert_fields`.
 
 GTFS-RT equivalents of the kept TTC fields: `ttc_id` is the entity `id`;
-`header_text` and `description_text` are `header_text` and
-`description_text`; `active_period_*` is `active_period`; `affected_routes`
+`header_text` is `header_text`; `ttc_description` is the TTC's
+`description_text` (`description` in the website feed rideTO read);
+`description_text` here is rideTO's copy of the header, not the TTC's
+description (see its row below); `active_period_*` is `active_period`; `affected_routes`
 is rideTO's reading of the alert's route (GTFS-RT `informed_entity`
 `route_id`, written `1` there and `Line 1` here; for elevators it is the
 station, where GTFS-RT gives `stop_id`s). `effect` and `categories`
@@ -57,7 +59,8 @@ One row per event. Rows are ordered by `observed_at`, then `revision_id`.
 | `active_period_end` | time or null | End of the closure window. | `2026-08-11T03:30:00.000-04:00` | TTC, fixed |
 | `active_period_end_raw` | string or null | The same, as the TTC feed writes it. | `2026-08-11T03:30:00.000Z` | TTC |
 | `header_text` | string or null | The alert text. Cut at 500 characters (one row reaches the limit). Null on `deactivated` and `back_in_service` rows. | `29 Dufferin: Detour southbound via Lawrence Ave W, Caledonia Rd and Glencairn Ave due to a collision.` | TTC |
-| `description_text` | string or null | The alert's longer text. Equal to `header_text` in every row but one, where it is null (KNOWN_ISSUES.md, issue 6). | as above | TTC |
+| `description_text` | string or null | A copy of the header: rideTO's poller stored the header here, not the TTC's description. Equal to `header_text` in every row but one, where it is null (KNOWN_ISSUES.md, issue 6). Kept so that 1.0.0 readers keep working. For the TTC's own longer text, use `ttc_description`. | as above | TTC |
+| `ttc_description` | string or null | The TTC's own description of the alert, as the feed sent it (spaces at the ends removed), recovered from rideTO's raw copies of the feed. Null when the TTC sent none, or sent the header again, or when the row cannot be matched to a raw copy with certainty. **Always null before 2026-10-18 00:20 Toronto time**: rideTO did not keep the feed's raw items before then, so that text is lost. Null on `deactivated` and `back_in_service` rows. It is the TTC's text, not checked by rideTO: it can describe a part of the disruption the header does not (which routes are diverted, where shuttles run), and the TTC can edit it without changing the header. See KNOWN_ISSUES.md, issue 12, for how rows are matched, which ones are left null and why, and for service resumed notices, which often carry the old disruption's description. | `Surface routes redirected away from Keele Station.` (revision 21968) | TTC |
 | `effect` | string or null | rideTO's main effect: `ACCESSIBILITY_ISSUE`, `DETOUR`, `NO_SERVICE`, `SIGNIFICANT_DELAYS`, `SCHEDULED_CLOSURE`, `SHUTTLE`, `LIMITED_SERVICE`, `DISRUPTION`, `REDUCED_SERVICE`. | `DETOUR` | rideTO |
 | `categories` | list of strings or null | rideTO's categories: `ACCESSIBILITY`, `DIVERSION`, `SERVICE_DISRUPTION`, `DELAY`, `SCHEDULED_CLOSURE`, `LIMITED_SERVICE`, `SHUTTLE`. | `["DIVERSION"]` | rideTO |
 | `affected_routes` | list of strings or null | Routes, lines or (for elevators) stations the alert is about, as rideTO parsed them. | `["29"]`, `["Line 1"]`, `["Laird"]` | rideTO |
@@ -106,5 +109,5 @@ One row per `alert_id`, built from its published revision rows. Ordered by
 | `scope` | `open-feed` (only kinds also in the GTFS-RT feed) or `all`. |
 | `revision_fields`, `alert_fields` | The fields this build's files hold, in order. |
 | `coverage` | First and last day and time, and `until_exclusive`, the snapshot's end. |
-| `stats` | Row counts: source rows, folded repeats, published rows, alerts, corrected and flagged rows. |
+| `stats` | Row counts: source rows, folded repeats, published rows, alerts, corrected and flagged rows. `stats.ttc_description` has the description join's counts: when capturing started (`captured_from`), rows before and since then, rows with a description, and the `revision_id`s left null because they could not be matched (`revisions_unmatched`) or because the description changed while the row stood (`revisions_description_changed`). |
 | `files[]` | Every file with `path`, `rows` (null for documents), `bytes` and `sha256`. |

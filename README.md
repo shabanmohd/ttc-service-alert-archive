@@ -7,7 +7,8 @@ TTC's feed shows only what is true right now: when an alert changes, the old
 text is gone, and when it ends, the alert disappears. This archive keeps the
 history. It does not hold every notice the TTC posts: see "What is left out".
 
-Status: **version 1.0.0, published on 2026-12-01.** See LICENCE.md before you reuse it.
+Status: **version 1.1.0 (2026-12-02).** See LICENCE.md before you reuse it,
+and CHANGELOG.md for what changed since 1.0.0.
 
 ## Start here
 
@@ -47,7 +48,8 @@ On 2026-12-01 rideTO read both feeds every two minutes from 12:46 a.m. to
 | Slow zones | 0 of 10 | No |
 
 In a separate reading later that morning, 26 alerts were in both feeds. The
-header, the description and the active period were the same for all 26.
+header, the description (`ttc_description` here) and the active period were
+the same for all 26.
 
 **What this does not show.** It is about ten hours of one day. Only one or
 two of the 20 were planned closures. Both feeds show only the present, so
@@ -78,7 +80,9 @@ nobody can check the earlier months this way.
 All times are ISO 8601 with the Toronto UTC offset, for example
 `2026-08-10T21:04:16.123-04:00`. A `deactivated` row has no text: it only
 says the alert left the feed. A `back_in_service` row has no text
-either. `observed_at` is when rideTO saw a change (it polls every minute), not
+either. `ttc_description` holds the TTC's own longer description when it says
+more than the header, **from 2026-10-18 only**: before that date it is always
+empty, because rideTO did not keep that text (KNOWN_ISSUES.md, issue 12). `observed_at` is when rideTO saw a change (it polls every minute), not
 when the TTC made it.
 
 ## Coverage
@@ -93,9 +97,10 @@ when the TTC made it.
 
 ## How often it updates
 
-Version 1.0.0 is a single snapshot. rideTO polls the feed every minute and
-the database keeps growing, so later versions can extend the coverage. Each
-new version will be listed in CHANGELOG.md with its coverage.
+Each version is a snapshot. rideTO polls the feed every minute and the
+database keeps growing, so later versions extend the coverage. Each version
+is listed in CHANGELOG.md with its coverage. Version 1.1.0 runs to the end of
+2026-12-01.
 
 ## Quick start
 
@@ -114,7 +119,7 @@ with `|`.
 
 ## How to cite
 
-> rideTO (2026). *TTC service alert archive*, version 1.0.0 [data set].
+> rideTO (2026). *TTC service alert archive*, version 1.1.0 [data set].
 > Coverage 2026-08-09 to the `coverage.last_day` in manifest.json. Source
 > data: Toronto Transit Commission live service alerts. URL:
 > https://github.com/shabanmohd/ttc-service-alert-archive

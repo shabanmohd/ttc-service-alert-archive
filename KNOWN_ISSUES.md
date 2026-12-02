@@ -4,7 +4,7 @@ Each issue says what is wrong, when, how many rows, and what this dataset
 does about it. Issues 1 and 5 mention fields (`feed_updated_at`, `*_raw`,
 `a1_corrected`, `content_hash`) that only the `full` build has; in the
 `gtfsrt` build issue 1 touches no field at all. Counts are for this build
-(open-feed scope, up to the end of 2026-11-30 Toronto time) unless they say
+(open-feed scope, up to the end of 2026-12-01 Toronto time) unless they say
 otherwise. Register references (A1, A3 and so on) point to rideTO's data
 quality register.
 
@@ -58,7 +58,7 @@ check `mass_deactivation_count`.
 
 When an alert left the feed and came back with identical text, poll-alerts
 did not add a revision (it compares with the last archived revision). The
-result is two `deactivated` rows in a row for the same alert: 1,195 such
+result is two `deactivated` rows in a row for the same alert: 1,198 such
 pairs. The second deactivation means the alert was back in the feed in
 between, from an unknown time.
 
@@ -66,12 +66,17 @@ between, from an unknown time.
 
 The source table repeats some revisions with no change. **This dataset folds
 them** into the first row of each run and counts them in `repeats_folded`:
-1,601 for the rows published here (473 in August, 1,063 in September, 39 in
-October, 26 in November).
+1,602 for the rows published here (473 in August, 1,063 in September, 39 in
+October, 27 in November). A repeat is counted on the first row of its run,
+so a later version can raise the count on an earlier row: in 1.1.0 a repeat
+seen on 2026-12-01 raised revision 29558 (2026-11-27) from 0 to 1.
 
-## 6. One header is cut
+## 6. One header is cut, and `description_text` is not the TTC's description
 
-`description_text` is the same as `header_text` in every row but one. In
+`description_text` is a copy of the header: rideTO's poller stored the
+header there and never stored the TTC's own description. From 1.1.0 the
+TTC's description, where it was recovered, is in `ttc_description`
+(issue 12). `description_text` is the same as `header_text` in every row but one. In
 revision 19978, a planned closure, the header was cut at 500 characters. Its
 longer description came from a part of the website feed that GTFS-RT does not
 carry, so it is left out.
@@ -128,3 +133,44 @@ For 32 alerts the last row is a revision, although the alert had left the feed
 before the snapshot (rideTO's live table no longer held it). Their
 `status_at_snapshot` is `end_not_recorded` and they have no end time. The same
 gap may exist inside the history of other alerts, where it cannot be seen.
+
+## 12. `ttc_description`: recovered from 2026-10-18 only
+
+rideTO's poller never stored the `description` the TTC sends with each alert.
+From 2026-10-18 00:20 Toronto time rideTO kept a raw copy of every distinct
+feed item, and 1.1.0 takes the description from those copies.
+
+- **Before 2026-10-18 the field is always empty.** Nothing was kept, so the
+  TTC's descriptions from 2026-08-09 to 2026-10-17 are lost. An empty
+  `ttc_description` there does not mean the TTC sent none.
+- **Since then** (3,220 revision rows in this build), 91 rows have a
+  description. On most rows the TTC sent none, or sent the header again, so
+  the field is empty.
+- **How a row is matched.** The raw copy must be the same alert (the
+  `alert_id` rideTO stored it as, checked again by rebuilding the id from the
+  raw item), have exactly the row's header, and have been in the feed while
+  the row was the alert's latest version. All 6,684 usable copies passed the
+  id check; none disagreed. Slow-zone copies (91) are not used: they are not
+  in this build.
+- **Left empty when not certain** (6 rows since 2026-10-18):
+  - revision 20352 (a planned closure, 2026-10-21): the raw copy was first
+    kept one poll after the row, so it cannot be proven to be the same item.
+    Its copies had no description.
+  - revisions 24753, 25786, 28189, 29807 and 30484: the TTC changed the
+    description while the header stayed the same, so the row has two
+    descriptions and the field cannot hold the right one.
+- **Rows that began before 2026-10-18** stay empty even if the alert was still
+  in the feed later. Two planned closures (revisions 18796 and 18798, first
+  seen 2026-10-14) had a description from 2026-10-18 on; it is not attached.
+- **Service resumed notices carry the old text.** When a "Regular service
+  has resumed" notice has a description, it is nearly always the ended
+  disruption's: 79 of the 84 raw copies of such notices with a description
+  repeated the description the same TTC alert had during the disruption. It
+  describes the disruption, not the resumption. Those notices are not in
+  this build (README.md, "What is left out"), and a `back_in_service` row
+  never has a description. rideTO's unpublished builds that keep the notices
+  show that text as the TTC sent it.
+- **It is the TTC's text, unchecked.** rideTO does not compare it with the
+  header. It can describe a different part of the disruption (diverted
+  routes, shuttle buses), and the TTC can edit it without changing the
+  header (the five rows above).

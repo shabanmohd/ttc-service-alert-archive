@@ -23,6 +23,12 @@
    (KNOWN_ISSUES.md, issue 3).
 5. **Retention.** `alert_revisions` is append-only. Rows are never edited or
    deleted. This dataset is built from a read-only copy of it.
+6. **Raw copies.** Since 2026-10-18 00:20 Toronto time each poll also keeps
+   every distinct feed item exactly as the TTC sent it (table
+   `alert_capture`: one row per distinct item, with when it was first and
+   last seen and which `alert_id` the poll stored it as). The poll never
+   stored the item's `description`; `ttc_description` comes from these
+   copies.
 
 ### What `observed_at` means
 
@@ -69,16 +75,27 @@ the same files, byte for byte.
    are 348 alerts that held nothing else. Feed outages (step 4) are found
    before this step, over all alerts. One planned closure row (19978) has no
    `description_text`, because it differed from the header.
-8. **Files.** One gzipped JSON Lines file per Toronto day (by `observed_at`),
+8. **TTC description.** Each revision row (with the repeats folded into it)
+   gets the description of the raw copies that were in the feed while it
+   was the alert's latest version: same `alert_id` (as stored by the poll,
+   and rebuilt from the raw item with the poll's own rules; both must
+   agree), exactly the same header (the poll keeps the first 500
+   characters), first seen in the row's own poll or, when the row's change
+   made no new raw copy, an earlier copy still in the feed then. The text is
+   trimmed and left out when it only repeats the header. A row is left
+   empty when no copy qualifies, when its copies disagree, and always before
+   2026-10-18 (KNOWN_ISSUES.md, issue 12).
+9. **Files.** One gzipped JSON Lines file per Toronto day (by `observed_at`),
    month folders, two CSVs, and `manifest.json` with SHA-256 checksums.
 
 ## Reproducing it
 
 ```sh
-node scripts/archive-public/fetch.mjs --out snapshot.jsonl        # read-only SELECTs
+node scripts/archive-public/fetch.mjs --out snapshot.jsonl \
+     --captures-out captures.jsonl                                  # read-only SELECTs
 node scripts/archive-public/build.mjs --input snapshot.jsonl \
-     --out ./dataset --until 2026-12-01 --gtfsrt-fields --open-feed-scope \
-     --end-not-recorded end-not-recorded.txt
+     --captures captures.jsonl --out ./dataset --until 2026-12-02 \
+     --gtfsrt-fields --open-feed-scope --end-not-recorded end-not-recorded.txt
 ```
 
 The scripts are in rideTO's private repository and `fetch.mjs` needs read

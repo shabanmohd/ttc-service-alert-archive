@@ -1,13 +1,13 @@
 # Licence
 
-This licence covers the rideTO TTC service alert archive, version 1.0.0 (the
+This licence covers the rideTO TTC service alert archive, version 1.1.0 (the
 `gtfsrt` build: `manifest.json` `field_set: "gtfsrt"`, `scope: "open-feed"`).
 
 This dataset has two parts with different owners.
 
 ## 1. The TTC's data: Open Government Licence - Toronto
 
-The alert text (`header_text`, `description_text`), the TTC alert ids
+The alert text (`header_text`, `description_text`, `ttc_description`), the TTC alert ids
 (`ttc_id`) and the active periods (`active_period_start`,
 `active_period_end`) are the Toronto Transit Commission's.
 
@@ -15,8 +15,8 @@ The TTC publishes the same alerts as open data on open.toronto.ca, in the
 data set "TTC GTFS-Realtime (GTFS-RT) Service Disruptions" (feed
 `gtfsrt.ttc.ca`), under the **Open Government Licence - Toronto**
 (https://open.toronto.ca/open-data-licence/). This dataset
-keeps only fields that data set also carries, and only kinds of alert rideTO
-found there. rideTO collected them from the TTC's `alerts.ttc.ca` feed. On
+keeps only fields that data set also carries (`ttc_description` is its
+`description_text`), and only kinds of alert rideTO found there. rideTO collected them from the TTC's `alerts.ttc.ca` feed. On
 2026-12-01 every wording of these kinds that rideTO saw there (56 of 56) was
 also in the GTFS-RT feed. That check covers ten hours of one day, not the
 earlier months: README.md, "What is left out, and why", gives the numbers and
