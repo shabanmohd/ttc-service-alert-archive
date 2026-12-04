@@ -19,6 +19,10 @@ and re-measured some of them. Each entry gives its own check date.
 
 **Last full check: 2026-11-26.** Every entry was re-checked that day.
 
+**Fact-check: 2026-12-03.** Every entry was tested again against the live
+sources, the current files and the rideTO database. Two were corrected (A2's
+date, A10's "every"), and the sources of a few lines were made clearer.
+
 **Status words.**
 - **Still present:** the defect is still in the source, and rideTO does not
   fully handle it (or there is nothing to handle).
