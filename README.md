@@ -74,6 +74,7 @@ nobody can check the earlier months this way.
 | `DATA_DICTIONARY.md` | Every field: type, meaning, example and source. |
 | `METHODOLOGY.md` | How the data is collected and processed. |
 | `KNOWN_ISSUES.md` | Defects and gaps, with dates. Read this before drawing conclusions. |
+| `DATA_QUALITY_REGISTER.md` | The data problems rideTO found in the TTC and City datasets it uses, with evidence and status. |
 | `LICENCE.md` | Terms for the TTC data and for rideTO's additions. |
 | `CHANGELOG.md` | What changed in each version. |
 
