@@ -7,17 +7,20 @@ TTC's feed shows only what is true right now: when an alert changes, the old
 text is gone, and when it ends, the alert disappears. This archive keeps the
 history. It does not hold every notice the TTC posts: see "What is left out".
 
-Status: **version 1.1.0 (2026-12-02).** See LICENCE.md before you reuse it,
+Status: **version 1.1.1 (2026-12-04).** See LICENCE.md before you reuse it,
 and CHANGELOG.md for what changed since 1.0.0.
 
 ## Start here
 
 - Open `alerts.csv` (one row per alert) or `revisions.csv` (one row per
   change) in a spreadsheet, or read the `.jsonl.gz` files in code.
-- Read KNOWN_ISSUES.md before counting anything. Three traps: an alert that
+- Read KNOWN_ISSUES.md before counting anything. Four traps: an alert that
   "ends" during a feed outage did not really end (`mass_deactivation`), quiet
-  periods and polling gaps look the same, and some `scheduled` rows are live
-  Line 5 and 6 incidents.
+  periods and polling gaps look the same, some `scheduled` rows are live
+  Line 5 and 6 incidents, and `observed_minutes` in `alerts.csv` is not how
+  long an elevator or escalator was out. One elevator keeps one `alert_id`
+  across all its outages, so for elevator or escalator durations use the
+  revision rows, not `alerts.csv` (KNOWN_ISSUES.md, issue 13).
 - Licence in one line: the TTC's alert text and times are under the Open
   Government Licence - Toronto, rideTO's added fields and docs under CC BY
   4.0. Credit lines are in LICENCE.md and below.
@@ -58,6 +61,13 @@ nobody can check the earlier months this way.
 - **Endings.** A `back_in_service` row says when rideTO first saw the notice
   that an elevator or escalator was back. It is rideTO's own observation and
   has no TTC text. Service resumed notices for routes are left out whole.
+- **Alerts with only a closing notice.** 348 elevator and escalator alerts
+  (339 escalators, 9 elevators) held nothing but a "back in service" notice,
+  with no outage row before it. They are left out whole.
+- **Station notices.** One station notice is left out: "The public washrooms
+  are out of service." at Don Mills (2026-10-13). It is not a service or
+  accessibility alert.
+- **Slow zones** are left out whole (see the table).
 - **Fields.** Left out: the TTC's `lastUpdated` time, the closure windows of
   planned closures and the feed's own time strings. `manifest.json` says
   which build this is (`field_set` `gtfsrt`, `scope` `open-feed`).
@@ -100,8 +110,9 @@ when the TTC made it.
 
 Each version is a snapshot. rideTO polls the feed every minute and the
 database keeps growing, so later versions extend the coverage. Each version
-is listed in CHANGELOG.md with its coverage. Version 1.1.0 runs to the end of
-2026-12-01.
+is listed in CHANGELOG.md with its coverage. Version 1.1.1 runs to the end of
+2026-12-01. It has the same data files as 1.1.0; only the documents and the
+manifest changed.
 
 ## Quick start
 
@@ -120,7 +131,7 @@ with `|`.
 
 ## How to cite
 
-> rideTO (2026). *TTC service alert archive*, version 1.1.0 [data set].
+> rideTO (2026). *TTC service alert archive*, version 1.1.1 [data set].
 > Coverage 2026-08-09 to the `coverage.last_day` in manifest.json. Source
 > data: Toronto Transit Commission live service alerts. URL:
 > https://github.com/shabanmohd/ttc-service-alert-archive

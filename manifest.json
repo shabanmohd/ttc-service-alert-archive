@@ -1,6 +1,6 @@
 {
   "dataset": "rideto-ttc-alert-archive",
-  "dataset_version": "1.1.0",
+  "dataset_version": "1.1.1",
   "schema_version": 2,
   "generated_at": "2026-12-02T18:18:25.404Z",
   "time_zone": "America/Toronto",
@@ -57,7 +57,8 @@
     "source_rows": 30918,
     "rows_in_snapshot": 30828,
     "non_ttc_rows_dropped": 2,
-    "repeats_folded": 2558,
+    "repeats_folded_published": 1602,
+    "repeats_folded_including_dropped": 2558,
     "revisions_published": 16576,
     "revision_events": 7911,
     "back_in_service_events": 729,
@@ -96,20 +97,26 @@
     {
       "path": "CHANGELOG.md",
       "rows": null,
-      "bytes": 2454,
-      "sha256": "7854cdafa94db1966414980944064f27980b727875bd673bc0592fca87545531"
+      "bytes": 4460,
+      "sha256": "c5bb19cd7ec4edf6c1f489266909ea4fe0b40e978ba81d5873ab03475143446a"
     },
     {
       "path": "DATA_DICTIONARY.md",
       "rows": null,
-      "bytes": 10876,
-      "sha256": "94467a72448d86c349e150423f7c2956fd94c39817ceec5d5e093e5169252840"
+      "bytes": 12482,
+      "sha256": "fcf59eb0c5d51db32713050fa942c96f583d8733914f4a797a7e54f43782084f"
+    },
+    {
+      "path": "DATA_QUALITY_REGISTER.md",
+      "rows": null,
+      "bytes": 33003,
+      "sha256": "f40e1eeb7d2afb3c815acade308eb5fb77a1fda8f1683fc85724824bb54995e9"
     },
     {
       "path": "KNOWN_ISSUES.md",
       "rows": null,
-      "bytes": 9917,
-      "sha256": "c1699e36e3db4f0ba77010a15c0d38ac1841c9edc77b2b6868ded628bd677385"
+      "bytes": 12530,
+      "sha256": "8775493f2241acbbba45e5f20dd860b42d1c4ddeb8edb5d386b66502d9559d68"
     },
     {
       "path": "LICENCE.md",
@@ -126,8 +133,8 @@
     {
       "path": "README.md",
       "rows": null,
-      "bytes": 6287,
-      "sha256": "0f2e244ce7c6ab17c56e4f2cbc2cb777326c6c28d9ec2dd074c18f12a9abced4"
+      "bytes": 7188,
+      "sha256": "3c2df7879a357346961cbbaa4cd0b3f301b743393b4c4512ca6cfd738da7cc41"
     },
     {
       "path": "alerts.csv",

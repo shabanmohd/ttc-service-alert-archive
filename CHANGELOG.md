@@ -1,5 +1,39 @@
 # Changelog
 
+## 1.1.1 (2026-12-04)
+
+Documents and manifest only. **No data changes**: every data file
+(`revisions/`, `alerts.*`, `revisions.csv`) is byte for byte the same as in
+1.1.0 and keeps its checksum.
+
+- KNOWN_ISSUES.md, new issue 13: 192 of the 203 elevator ids are built from
+  the elevator's code and station, so one id holds every outage of that
+  elevator. `observed_minutes` and `ended_at` in `alerts.*` measure the id,
+  not an outage: median 854 hours for elevators, against a median outage of
+  2.7 hours (90% within 17.2 hours; 749 outages at 80 stations, 71 more with
+  an unknown start, 3 open). The issue says how to measure outages from the
+  revision rows, and that 674 of 2,167 escalator outages with an end have an
+  unknown start.
+- KNOWN_ISSUES.md, issue 9: corrected. It said elevator and escalator ids
+  are built from the content; that is true only for escalators and 11
+  elevators.
+- KNOWN_ISSUES.md, issue 5: explains the two totals of folded repeats.
+- README.md: a fourth trap under "Start here" (use the revision rows for
+  elevator and escalator durations); "What is left out" now lists the 348
+  elevator and escalator alerts that held only a "back in service" notice
+  and the one station notice, which METHODOLOGY.md already counted.
+- DATA_DICTIONARY.md: `first_observed_at`, `ended_at` and `observed_minutes`
+  are per id, not per outage. `active_period_start` and `active_period_end`
+  now say what this build holds: null on every planned closure, set on 3,060
+  service alert rows from 2026-09-30 (the start) and 204 (the end).
+- manifest.json: rebuilt with rideTO's builder from the 1.1.0 inputs. It now
+  lists DATA_QUALITY_REGISTER.md and the current README.md checksum (README
+  had been edited after the 1.1.0 build). `dataset_version` is 1.1.1.
+  `stats.repeats_folded` (2,558) is renamed
+  `stats.repeats_folded_including_dropped`, and the new
+  `stats.repeats_folded_published` (1,602) matches the files.
+  `generated_at` is still the time the data files were built.
+
 ## 1.1.0 (2026-12-02)
 
 - **New field `ttc_description`** on revision rows (`schema_version` 2): the
