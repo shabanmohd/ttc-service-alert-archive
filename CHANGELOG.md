@@ -1,5 +1,33 @@
 # Changelog
 
+## 1.2.0 (2026-12-08)
+
+- **Weekly from now on.** The archive now updates every Monday, each release
+  adding the previous complete week (README.md, "How often it updates").
+- Coverage extended by six days, to the end of 2026-12-07 (809 rows,
+  collected and built exactly as in 1.1.0).
+- Earlier rows: all 16,576 rows of 1.1.0 are unchanged but one. Revision
+  29558 (a planned closure posted 2026-11-27) now has `repeats_folded` 4
+  (was 1), for three identical repeats seen on 2026-12-02 and 2026-12-03
+  (KNOWN_ISSUES.md, issue 5). The file for 2026-11-27 therefore has a new
+  checksum; the other 114 daily files of 1.1.0 keep theirs.
+- `alerts.*`: 303 new alerts, and 100 earlier alerts changed by the new
+  days: 10 that were active at the end of 1.1.0 have ended, 5 elevator and
+  escalator alerts that had ended came back and are active again, and 85
+  got another row.
+- Alerts with no recorded end: still 32 (KNOWN_ISSUES.md, issue 11). Every
+  alert that would be called `active` was checked again against rideTO's
+  live table just after the snapshot; none of the 18 had left the feed.
+  rideTO's database now holds an inferred end row for each of the 32. Those
+  ends were not observed, so they are left out and counted in the new
+  `stats.inferred_ends_left_out`.
+- `manifest.json`: `stats.repeats_folded_published` and
+  `stats.repeats_folded_including_dropped` now come from rideTO's builder
+  (1.1.1 had added them by hand).
+- Documents: counts refreshed for the new days (README.md; KNOWN_ISSUES.md
+  issues 4, 5, 9, 11, 12 and 13; DATA_DICTIONARY.md; METHODOLOGY.md).
+  LICENCE.md now names version 1.2.0; its terms are unchanged.
+
 ## 1.1.1 (2026-12-04)
 
 Documents and manifest only. **No data changes**: every data file

@@ -4,7 +4,7 @@ Each issue says what is wrong, when, how many rows, and what this dataset
 does about it. Issues 1 and 5 mention fields (`feed_updated_at`, `*_raw`,
 `a1_corrected`, `content_hash`) that only the `full` build has; in the
 `gtfsrt` build issue 1 touches no field at all. Counts are for this build
-(open-feed scope, up to the end of 2026-12-01 Toronto time) unless they say
+(open-feed scope, up to the end of 2026-12-07 Toronto time) unless they say
 otherwise. Register references (A1, A3 and so on) point to rideTO's data
 quality register.
 
@@ -58,7 +58,7 @@ check `mass_deactivation_count`.
 
 When an alert left the feed and came back with identical text, poll-alerts
 did not add a revision (it compares with the last archived revision). The
-result is two `deactivated` rows in a row for the same alert: 1,198 such
+result is two `deactivated` rows in a row for the same alert: 1,245 such
 pairs. The second deactivation means the alert was back in the feed in
 between, from an unknown time.
 
@@ -66,14 +66,16 @@ between, from an unknown time.
 
 The source table repeats some revisions with no change. **This dataset folds
 them** into the first row of each run and counts them in `repeats_folded`:
-1,602 for the rows published here (473 in August, 1,063 in September, 39 in
-October, 27 in November). A repeat is counted on the first row of its run,
-so a later version can raise the count on an earlier row: in 1.1.0 a repeat
-seen on 2026-12-01 raised revision 29558 (2026-11-27) from 0 to 1.
+1,607 for the rows published here (473 in August, 1,063 in September, 39 in
+October, 30 in November, 2 in December). A repeat is counted on the first
+row of its run, so a later version can raise the count on an earlier row: in
+1.1.0 a repeat seen on 2026-12-01 raised revision 29558 (2026-11-27) from 0
+to 1, and in 1.2.0 three repeats seen on 2026-12-02 and 2026-12-03 raised it
+to 4.
 
-`manifest.json` gives two totals. `stats.repeats_folded_published` (1,602)
+`manifest.json` gives two totals. `stats.repeats_folded_published` (1,607)
 is the sum of `repeats_folded` in these files.
-`stats.repeats_folded_including_dropped` (2,558) also counts 956 repeats of
+`stats.repeats_folded_including_dropped` (2,563) also counts 956 repeats of
 rows this build leaves out or turns into text-free events: 931 slow zone
 rows, 12 service resumed notices and 13 elevator and escalator "back in
 service" notices.
@@ -126,8 +128,8 @@ outage look the same here. No day has zero rows.
 - `alert_id` is rideTO's id. For `alert` and `scheduled` kinds it ends in
   the TTC's own alert id (`ttc_id`). Elevators and escalators have no TTC
   alert id. An elevator with a TTC elevator code gets an id built from that
-  code and the station name, for example `ttc-elev-3S2L-stclairwest`: 192 of
-  the 203 elevator ids. The other 11 elevators and every escalator get an id
+  code and the station name, for example `ttc-elev-3S2L-stclairwest`: 197 of
+  the 208 elevator ids. The other 11 elevators and every escalator get an id
   built from a hash of the header text (`ttc-elev-nonttc-...`). Either way
   the same id comes back when the same elevator, or the same text, comes
   back, so one id can hold many outages (issue 13).
@@ -147,6 +149,17 @@ For 32 alerts the last row is a revision, although the alert had left the feed
 before the snapshot (rideTO's live table no longer held it). Their
 `status_at_snapshot` is `end_not_recorded` and they have no end time. The same
 gap may exist inside the history of other alerts, where it cannot be seen.
+Each release checks again, against rideTO's live table, every alert that would
+otherwise be called `active`.
+
+On 2026-12-06 rideTO's database added an end row for each of these alerts,
+marked as inferred (column `inferred_from`): its time was placed from other
+evidence, or is not known at all. rideTO did not observe those ends, so they
+are left out of this dataset and these alerts stay `end_not_recorded`, with
+no `ended_at`.
+`manifest.json` counts them in `stats.inferred_ends_left_out` (36: the
+32 alerts here and 4 service resumed notices, which this build leaves
+out).
 
 ## 12. `ttc_description`: recovered from 2026-10-18 only
 
@@ -157,14 +170,14 @@ feed item, and 1.1.0 takes the description from those copies.
 - **Before 2026-10-18 the field is always empty.** Nothing was kept, so the
   TTC's descriptions from 2026-08-09 to 2026-10-17 are lost. An empty
   `ttc_description` there does not mean the TTC sent none.
-- **Since then** (3,220 revision rows in this build), 91 rows have a
+- **Since then** (3,612 revision rows in this build), 100 rows have a
   description. On most rows the TTC sent none, or sent the header again, so
   the field is empty.
 - **How a row is matched.** The raw copy must be the same alert (the
   `alert_id` rideTO stored it as, checked again by rebuilding the id from the
   raw item), have exactly the row's header, and have been in the feed while
-  the row was the alert's latest version. All 6,684 usable copies passed the
-  id check; none disagreed. Slow-zone copies (91) are not used: they are not
+  the row was the alert's latest version. All 7,463 usable copies passed the
+  id check; none disagreed. Slow-zone copies (101) are not used: they are not
   in this build.
 - **Left empty when not certain** (6 rows since 2026-10-18):
   - revision 20352 (a planned closure, 2026-10-21): the raw copy was first
@@ -178,7 +191,7 @@ feed item, and 1.1.0 takes the description from those copies.
   seen 2026-10-14) had a description from 2026-10-18 on; it is not attached.
 - **Service resumed notices carry the old text.** When a "Regular service
   has resumed" notice has a description, it is nearly always the ended
-  disruption's: 79 of the 84 raw copies of such notices with a description
+  disruption's: 85 of the 90 raw copies of such notices with a description
   repeated the description the same TTC alert had during the disruption. It
   describes the disruption, not the resumption. Those notices are not in
   this build (README.md, "What is left out"), and a `back_in_service` row
@@ -197,26 +210,26 @@ is one row: `first_observed_at` is the start of its first outage, `ended_at`
 the end of its last, and `observed_minutes` the time between, including the
 weeks the elevator worked.
 
-- 192 of the 203 elevator ids are built this way. 139 of them hold two or
+- 197 of the 208 elevator ids are built this way. 142 of them hold two or
   more outages, and one holds 34.
-- For elevators, the median `observed_minutes` is 854 hours (200 ended
-  ids). The median outage is 2.7 hours, and 90% of outages end within 17.2
+- For elevators, the median `observed_minutes` is 1,018 hours (206 ended
+  ids). The median outage is 2.7 hours, and 90% of outages end within 16.3
   hours.
 - Escalator ids are built from the text, but the TTC often posts the same
-  text again for a later outage, so 289 of the 1,161 escalator ids also hold
+  text again for a later outage, so 307 of the 1,217 escalator ids also hold
   more than one outage.
 
 **How to measure an outage.** Use `revisions.*`, one `alert_id` at a time,
 in `observed_at` order. An outage runs from a `revision` row to the next end
 row (`back_in_service` or `deactivated`) that is not a feed outage
 (`mass_deactivation` false, issue 3). More `revision` rows before that end
-are changes to the same outage. Counted this way, elevators have 749
-outages with a start and an end, at 80 stations. 71 more ends have no
-recorded start, and 3 outages were still open at the end of the snapshot.
+are changes to the same outage. Counted this way, elevators have 792
+outages with a start and an end, at 80 stations. 76 more ends have no
+recorded start, and 2 outages were still open at the end of the snapshot.
 
 **Ends with no start.** An end row that follows another end row, with no
 `revision` between them, is an outage whose start was not recorded. The
 elevator or escalator came back into the feed with the same text, which adds
 no row (issue 4), or the outage began before 2026-08-09 (issue 2). Leave
-these out of durations. They are common for escalators: of 2,167 escalator
-outages with an end, 674 have an unknown start.
+these out of durations. They are common for escalators: of 2,294 escalator
+outages with an end, 721 have an unknown start.

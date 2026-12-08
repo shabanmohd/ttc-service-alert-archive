@@ -7,7 +7,7 @@ TTC's feed shows only what is true right now: when an alert changes, the old
 text is gone, and when it ends, the alert disappears. This archive keeps the
 history. It does not hold every notice the TTC posts: see "What is left out".
 
-Status: **version 1.1.1 (2026-12-04).** See LICENCE.md before you reuse it,
+Status: **version 1.2.0 (2026-12-08).** See LICENCE.md before you reuse it,
 and CHANGELOG.md for what changed since 1.0.0.
 
 ## Start here
@@ -61,8 +61,8 @@ nobody can check the earlier months this way.
 - **Endings.** A `back_in_service` row says when rideTO first saw the notice
   that an elevator or escalator was back. It is rideTO's own observation and
   has no TTC text. Service resumed notices for routes are left out whole.
-- **Alerts with only a closing notice.** 348 elevator and escalator alerts
-  (339 escalators, 9 elevators) held nothing but a "back in service" notice,
+- **Alerts with only a closing notice.** 349 elevator and escalator alerts
+  (340 escalators, 9 elevators) held nothing but a "back in service" notice,
   with no outage row before it. They are left out whole.
 - **Station notices.** One station notice is left out: "The public washrooms
   are out of service." at Don Mills (2026-10-13). It is not a service or
@@ -108,11 +108,18 @@ when the TTC made it.
 
 ## How often it updates
 
-Each version is a snapshot. rideTO polls the feed every minute and the
-database keeps growing, so later versions extend the coverage. Each version
-is listed in CHANGELOG.md with its coverage. Version 1.1.1 runs to the end of
-2026-12-01. It has the same data files as 1.1.0; only the documents and the
-manifest changed.
+Weekly, on Mondays. Each version is a snapshot of rideTO's archive table,
+which grows with every poll. From 1.2.0 each Monday release adds every
+complete day since the previous release, up to the end of the Sunday before
+it (Toronto time), so every day it holds is complete. 1.2.0 itself runs
+through Monday 2026-12-07; the release on 2026-12-14 adds Dec 8 to 13. Each version is listed in CHANGELOG.md with
+its coverage. Version 1.2.0 runs to the end of 2026-12-07.
+
+A new release adds new daily files and leaves the earlier ones as they were,
+with one exception: a repeat seen in the new week is counted on the first
+row of its run, which can be an earlier day (KNOWN_ISSUES.md, issue 5). That
+day's file then gets a new checksum, and CHANGELOG.md names it. The CSVs and
+`alerts.jsonl.gz` are rebuilt every time.
 
 ## Quick start
 
@@ -131,7 +138,7 @@ with `|`.
 
 ## How to cite
 
-> rideTO (2026). *TTC service alert archive*, version 1.1.1 [data set].
+> rideTO (2026). *TTC service alert archive*, version 1.2.0 [data set].
 > Coverage 2026-08-09 to the `coverage.last_day` in manifest.json. Source
 > data: Toronto Transit Commission live service alerts. URL:
 > https://github.com/shabanmohd/ttc-service-alert-archive

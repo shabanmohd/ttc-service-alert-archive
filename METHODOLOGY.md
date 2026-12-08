@@ -22,7 +22,10 @@
    arrived; before that, a failed fetch could end every alert at once
    (KNOWN_ISSUES.md, issue 3).
 5. **Retention.** `alert_revisions` is append-only. Rows are never edited or
-   deleted. This dataset is built from a read-only copy of it.
+   deleted. This dataset is built from a read-only copy of it. On 2026-12-06
+   rideTO added end rows with an inferred time (marked `inferred_from`) for
+   alerts whose end was never recorded; they are not observations and are
+   left out (KNOWN_ISSUES.md, issue 11).
 6. **Raw copies.** Since 2026-10-18 00:20 Toronto time each poll also keeps
    every distinct feed item exactly as the TTC sent it (table
    `alert_capture`: one row per distinct item, with when it was first and
@@ -72,7 +75,7 @@ the same files, byte for byte.
    slow zones and station notices are dropped. An elevator or escalator
    notice that only says "back in service" becomes a `back_in_service` event
    without text; the row for that notice leaving the feed is dropped, and so
-   are 348 alerts that held nothing else. Feed outages (step 4) are found
+   are 349 alerts that held nothing else. Feed outages (step 4) are found
    before this step, over all alerts. One planned closure row (19978) has no
    `description_text`, because it differed from the header.
 8. **TTC description.** Each revision row (with the repeats folded into it)
@@ -94,7 +97,7 @@ the same files, byte for byte.
 node scripts/archive-public/fetch.mjs --out snapshot.jsonl \
      --captures-out captures.jsonl                                  # read-only SELECTs
 node scripts/archive-public/build.mjs --input snapshot.jsonl \
-     --captures captures.jsonl --out ./dataset --until 2026-12-02 \
+     --captures captures.jsonl --out ./dataset --until 2026-12-08 \
      --gtfsrt-fields --open-feed-scope --end-not-recorded end-not-recorded.txt
 ```
 
