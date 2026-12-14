@@ -1,5 +1,23 @@
 # Changelog
 
+## 1.3.0 (2026-12-14)
+
+- Coverage extended by six days, to the end of 2026-12-13 (928 rows,
+  collected and built exactly as in 1.2.0).
+- Earlier rows: all 17,385 rows of 1.2.0 are unchanged but one: revision
+  31862 (a planned closure first posted 2026-12-06) now has `repeats_folded`
+  3 (was 0), for identical repeats seen in the new days (KNOWN_ISSUES.md,
+  issue 5). The file for 2026-12-06 therefore has a new checksum; the other
+  120 daily files of 1.2.0 keep theirs.
+- `alerts.*`: 358 new alerts, and 105 earlier alerts changed by the new
+  days: 12 that were active at the end of 1.2.0 have ended, 1 that had ended
+  came back and is active again, and 92 got another row.
+- Alerts with no recorded end: still 32 (KNOWN_ISSUES.md, issue 11). Every
+  alert that would be called `active` was checked again against rideTO's
+  live table just after the snapshot; none of the 13 had left the feed.
+- Documents: counts refreshed for the new days. LICENCE.md now names version
+  1.3.0; its terms are unchanged.
+
 ## 1.2.0 (2026-12-08)
 
 - **Weekly from now on.** The archive now updates every Monday, each release
