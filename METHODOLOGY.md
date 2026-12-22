@@ -75,7 +75,7 @@ the same files, byte for byte.
    slow zones and station notices are dropped. An elevator or escalator
    notice that only says "back in service" becomes a `back_in_service` event
    without text; the row for that notice leaving the feed is dropped, and so
-   are 352 alerts that held nothing else. Feed outages (step 4) are found
+   are 354 alerts that held nothing else. Feed outages (step 4) are found
    before this step, over all alerts. One planned closure row (19978) has no
    `description_text`, because it differed from the header.
 8. **TTC description.** Each revision row (with the repeats folded into it)
@@ -97,7 +97,7 @@ the same files, byte for byte.
 node scripts/archive-public/fetch.mjs --out snapshot.jsonl \
      --captures-out captures.jsonl                                  # read-only SELECTs
 node scripts/archive-public/build.mjs --input snapshot.jsonl \
-     --captures captures.jsonl --out ./dataset --until 2026-12-14 \
+     --captures captures.jsonl --out ./dataset --until 2026-12-21 \
      --gtfsrt-fields --open-feed-scope --end-not-recorded end-not-recorded.txt
 ```
 
