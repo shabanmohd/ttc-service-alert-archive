@@ -48,8 +48,8 @@ repository, with tests in `transform.test.js`. The same input always gives
 the same files, byte for byte.
 
 1. **Snapshot cut.** Rows observed before Toronto midnight at the start of
-   the snapshot day (`manifest.json` `coverage.until_exclusive`), so every
-   day in the dataset is complete.
+   the snapshot day (`manifest.json` `coverage.until_exclusive`), so the last
+   day runs to its midnight.
 2. **Time fix.** The TTC feed writes Toronto local time with a `Z` (UTC)
    suffix. rideTO's stored values are real instants, except in the first two
    days, when two fields were stored wrong (KNOWN_ISSUES.md, issue 1); those
@@ -91,9 +91,10 @@ the same files, byte for byte.
    2026-10-18 (KNOWN_ISSUES.md, issue 12).
 9. **Ids and corrections.** `ttc_id` is read from the end of `alert_id` and
    compared with the TTC's own id in the raw feed copies rideTO still has (60
-   days of them); one that differs stops the build. A planned closure row whose
-   own words describe a live incident is listed in `corrections.csv`, and
-   stays as it was stored (KNOWN_ISSUES.md, issue 8).
+   days of them); one that differs stops the build. A row filed as the wrong
+   kind (a live incident as a planned closure, or planned subway work as a
+   live alert) is found by its own words and listed in `corrections.csv`. The
+   row stays as it was stored (KNOWN_ISSUES.md, issue 8).
 10. **Outages.** `outages.csv` pairs the start and end rows of each elevator
     and escalator (KNOWN_ISSUES.md, issue 13).
 11. **Files.** One gzipped JSON Lines file per Toronto day (by `observed_at`),

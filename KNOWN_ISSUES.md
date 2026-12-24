@@ -107,17 +107,26 @@ outage look the same here. No day has zero rows.
   `effect`.
 - **Line 1 directions** (register A9): "northbound" means toward Finch on the
   Yonge side and toward Vaughan on the University side.
-- **Live incidents filed as planned closures** (register A10): 81 revisions
-  (63 alerts) have `alert_kind` `scheduled` and `effect` `SCHEDULED_CLOSURE`
-  but describe something happening at the time. The text is right, the parsed
-  fields are not. `corrections.csv` lists each one with the values rideTO
-  gives the same words today; the rows themselves keep the values they were
-  stored with. Leave them out when you count planned closures.
-  - 78 are Line 5 and 6 incidents from before 2026-09-26. Their text ends with
-    a sentence that names the company maintaining the line, and rideTO's
-    parser read that as planned work.
-  - 3 are delays put down to planned work (504 King and 304 King on
-    2026-10-24, Line 1 on 2026-11-27). The TTC itself filed them as delays.
+- **Rows filed as the wrong kind**: 86 revisions (68 alerts) have an
+  `alert_kind`, `effect` and `categories` that do not fit their text. The text
+  is right, the parsed fields are not. `corrections.csv` lists each one with
+  the values it should have; the rows themselves, and `alerts.*`, keep the
+  values they were stored with. Use the reviewed values before you count by
+  any of the three (issue 14 says how).
+  - 78 are Line 5 and 6 incidents filed as planned closures, from 2026-08-14
+    to 2026-09-26, the day rideTO fixed its parser. Their text ends with a
+    sentence that names the company maintaining the line, and the parser read
+    that as planned work (register A10).
+  - 3 are delays put down to planned work, also filed as planned closures
+    (504 King and 304 King on 2026-10-24, Line 1 on 2026-11-27). The TTC
+    itself filed them as delays.
+  - 5 are the other way round: planned subway work filed as live alerts. The
+    TTC gave the work a name rideTO's parser did not know ("for tunnel
+    improvements", "due to infrastructure upgrades").
+- **A route that is not in the text**: revision 8077 (2026-09-05, 2:33 a.m.)
+  says "504 King" and has `affected_routes` 304, the night service on King.
+  That is not a mistake in the archive: the route comes from the TTC's own
+  route field, and only when that is empty from the text.
 - **Planned closures are mostly elsewhere** (register A8): the TTC posts
   most planned work on its service advisories page, not in this feed, so
   this archive under-counts planned closures.
@@ -242,7 +251,12 @@ one elevator or escalator, made from the revision rows:
 - A few texts name no code, and neither does the id. Then the same station and
   the same place ("between concourse and Line 5 centre platform west side") is
   the same machine. It gets a code only when exactly one coded machine is at
-  that place. A later release can learn such a code and correct the row.
+  that place: 2 outages here (`outage_id` 5202 and 6822). A later release can
+  learn such a code and correct the row. 17 outages have no code.
+
+**One machine is its type, station and code together.** The codes of Lines 5
+and 6 are short and repeat: 8 of them are both an elevator and an escalator of
+the same station (Eglinton and Mount Dennis).
 
 Counted this way, elevators have 853
 outages with a start and an end, at 81 stations. 11 more ends have no
@@ -295,13 +309,23 @@ route: an alert can start as `74342-1` and go on as `74342` on the same branch.
 
 - **Elevators and escalators have no `ttc_id`.** Their outages are in
   `outages.csv` (issue 13).
+- **To count by kind, use `revisions.csv` with `corrections.csv`.** A row filed
+  as the wrong kind (issue 8) is wrong in `alerts.*` too. Match on
+  `revision_id`, take the reviewed values where there are any, then count each
+  TTC number once.
 - **`effect` is wider and narrower than its name.** `NO_SERVICE` includes
   trains passing one station without stopping. A stretch with no trains where
   shuttle buses run is often filed `SHUTTLE`. To count unplanned stoppages,
-  look for "No service" in `first_header_text` or `last_header_text` of the
-  `alert` rows. Count planned closures apart: they are worded in other ways
-  ("There will be no subway service", "will be closed"), and the TTC posts most
-  of them elsewhere (issue 8).
+  look for "No service" in the `header_text` of the rows whose kind is `alert`
+  after the step above. README.md has the code.
+- **What that gives.** In this build 156 alerts on Line 1, 223 on Line 2, 10 on
+  Line 4, 89 on Line 5 and 73 on Line 6. Without the corrections it would be 75
+  on Line 5 and 55 on Line 6, and the same on the others. Up to 1.5.0 this
+  issue left the corrections out. If you counted Line 5 or 6 that way, please
+  run it again.
+- **Count planned closures apart.** They are worded in other ways ("There will
+  be no subway service", "will be closed"), and the TTC posts most of them
+  elsewhere (issue 8).
 
 ## 15. `ttc_id` was cut short on some alerts before 1.4.1
 

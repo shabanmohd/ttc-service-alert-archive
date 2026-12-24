@@ -1,5 +1,33 @@
 # Changelog
 
+## 1.5.1 (2026-12-24)
+
+A correction. Same alerts, same rows and same days as 1.5.0: no value in
+`alerts.*`, `revisions.*` or `outages.csv` changed, and every daily file keeps
+its checksum. An audit of 1.5.0 found the first two problems.
+
+- **How to count "No service" alerts is corrected** (KNOWN_ISSUES.md, issue
+  14). The instructions looked only at rows filed as live alerts and forgot the
+  live incidents filed as planned closures, so they missed 14 alerts on Line 5
+  (75, should be 89) and 18 on Line 6 (55, should be 73). Lines 1, 2 and 4 are
+  not affected. README.md now has an example that applies `corrections.csv`. If
+  you counted Line 5 or 6, please run it again.
+- **`corrections.csv` has 5 more rows (86, was 81).** They are planned subway
+  work filed as live alerts, because the TTC called it "tunnel improvements"
+  (Line 1, 3 nights in November) or "infrastructure upgrades" (Line 2, December
+  19). The new `reason` is `planned_work_filed_as_live`. The 81 earlier rows
+  are the same, and the published rows keep their values.
+- **`verify.py` checks more.** It now notices a missing column, a row with too
+  many or too few cells, a correction listed twice, wrong coverage dates, and a
+  required file missing from the manifest too. A file it cannot read is a
+  failed check, not a crash. It also reads the releases before 1.1.1.
+- **Clearer documents.** What identifies an elevator or escalator, where a code
+  comes from (issue 13), why one alert for "504 King" is filed under route 304
+  (issue 8), what is not in the archive, and what a "complete" day does not
+  promise.
+- `manifest.json`: `generated_at` is in UTC again (1.5.0 gave it in Toronto
+  time). `schema_version` is still 4.
+
 ## 1.5.0 (2026-12-24)
 
 Two new files. Same alerts, same rows and same days as 1.4.1: no value in

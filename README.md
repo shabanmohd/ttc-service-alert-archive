@@ -1,12 +1,13 @@
 # TTC service alert archive
 
-Every TTC service alert rideTO has seen since August 9, 2026, and every
-change to each one: disruptions, detours, planned closures, and elevator and
-escalator outages. The TTC's own feed shows only what is true right now. When
+The TTC service alerts rideTO has seen since August 9, 2026, and every change
+to each one: disruptions, detours, planned closures, and elevator and
+escalator outages. A few kinds are not in it (see "What is left out, and
+why"). The TTC's own feed shows only what is true right now. When
 an alert changes, the old text is gone, and when it ends, the alert
 disappears. This archive keeps the history.
 
-**Version 1.5.0 (2026-12-24).** 2026-08-09 to 2026-12-20, 134 days, 7,344
+**Version 1.5.1 (2026-12-24).** 2026-08-09 to 2026-12-20, 134 days, 7,344
 alert records, 19,204 recorded events. A new release comes out every Monday.
 
 Made by rideTO, an independent app for TTC riders (rideto.ca). rideTO is not
@@ -36,8 +37,10 @@ the TTC and is not endorsed by the TTC.
   `outages.csv`, which has one row per outage (KNOWN_ISSUES.md, issue 13).
 - **Some ends are not real.** When the TTC's feed failed, every alert seemed to
   end at once. Those rows say `mass_deactivation` (KNOWN_ISSUES.md, issue 3).
-- **Some live incidents are filed as planned closures.** Leave out the rows in
-  `corrections.csv` when you count planned closures.
+- **Some rows are filed as the wrong kind.** Before you count by `alert_kind`,
+  `effect` or `categories`, take the reviewed values from `corrections.csv`.
+  Without them you miss live incidents on Lines 5 and 6. The second example
+  below shows how (KNOWN_ISSUES.md, issues 8 and 14).
 - **A quiet period and a gap in collection look the same**
   (KNOWN_ISSUES.md, issue 7).
 
@@ -60,6 +63,35 @@ for route, numbers in sorted(alerts.items(), key=lambda r: -len(r[1]))[:5]:
     print(route, len(numbers))
 ```
 
+## Example: "No service" alerts on each subway and LRT line
+
+Unplanned ones only. This takes each row's kind from `corrections.csv` where
+it is listed there, and from the row itself where it is not.
+
+```python
+import csv
+from collections import defaultdict
+
+def rows(name):
+    with open(name, encoding="utf-8", newline="") as f:
+        yield from csv.DictReader(f)
+
+reviewed = {row["revision_id"]: row["reviewed_alert_kind"] for row in rows("corrections.csv")}
+
+alerts = defaultdict(set)
+for row in rows("revisions.csv"):
+    kind = reviewed.get(row["revision_id"], row["alert_kind"])
+    if kind == "alert" and "no service" in row["header_text"].lower():
+        for route in row["affected_routes"].split("|"):
+            alerts[route].add(row["ttc_id"].split("-")[0])
+
+for line in ("Line 1", "Line 2", "Line 4", "Line 5", "Line 6"):
+    print(line, len(alerts[line]))
+```
+
+It counts alerts with those words, not the times trains stopped: one stoppage
+can have two alerts, and one alert can cover a short stretch.
+
 ## Example: which stations had the most elevator outages
 
 ```python
@@ -73,8 +105,10 @@ for station, outages in Counter(row["station"] for row in elevators).most_common
     print(station, outages)
 ```
 
-A station with more elevators has more that can break: `equipment_code` tells
-them apart.
+A station with more elevators has more that can break. To tell machines apart,
+use `equipment_type`, `station` and `equipment_code` together: the short codes
+of Lines 5 and 6 repeat from station to station, and an elevator and an
+escalator of one station can have the same one.
 
 ## Other ways in
 
@@ -99,12 +133,14 @@ run:
 python3 verify.py
 ```
 
-It needs Python 3.8 or later, nothing else, and no connection. It checks every
-file against its size, row count and checksum, then works out every alert
-summary and every outage again from the event rows, by the rules in
-KNOWN_ISSUES.md, and compares. Give it another release's folder to check that
-one: on 1.4.0 it finds the 96 cut ids that 1.4.1 corrected. It cannot tell you
-that a rule is wrong, or that the TTC was.
+It needs Python 3.8 or later, nothing else, and no connection. It checks that
+the release has every file and column it must have, and every file's size, row
+count and checksum. Then it works out the dates covered, every alert summary
+and every outage again from the event rows, by the rules in KNOWN_ISSUES.md,
+and compares. Give it another release's folder to check that one: in each
+release before 1.4.1 it finds the cut ids that 1.4.1 corrected (96 rows in
+1.4.0), and nothing else. It cannot tell you that a rule or a correction is
+wrong, or that the TTC was.
 
 ## What is in it
 
@@ -114,7 +150,7 @@ that a rule is wrong, or that the TTC was.
 | `revisions.csv` | One row per event: a new or changed alert, an elevator or escalator back in service, or an alert leaving the feed. |
 | `revisions/YYYY/MM/YYYY-MM-DD.jsonl.gz` | The same rows, one gzipped JSON Lines file per Toronto calendar day. |
 | `outages.csv` | One row per elevator or escalator outage: which one, where, when it began and ended, and how long it lasted. |
-| `corrections.csv` | Records rideTO filed wrongly, with the values it gives the same words today. |
+| `corrections.csv` | Records rideTO filed as the wrong kind, with the values they should have. |
 | `manifest.json` | Coverage, row counts and a SHA-256 checksum for every file. |
 | `verify.py` | Checks a release on your own computer. |
 | `DATA_DICTIONARY.md` | Every field: type, meaning, example and source. |
@@ -148,8 +184,10 @@ holds the TTC's own longer description when it says more than the header,
 Weekly, on Mondays. Each version is a snapshot of rideTO's archive table,
 which grows with every poll. From 1.2.0 each Monday release adds every
 complete day since the previous release, up to the end of the Sunday before
-it (Toronto time), so every day it holds is complete. Each version is
-listed in CHANGELOG.md with its coverage. Version 1.5.0 runs to the end of
+it (Toronto time), so no release stops partway through a day. That does not
+mean rideTO saw everything: when its own reader or the TTC's feed is down, it
+misses what happens (KNOWN_ISSUES.md, issues 3 and 7). Each version is
+listed in CHANGELOG.md with its coverage. Version 1.5.1 runs to the end of
 2026-12-20.
 
 A new release adds new daily files and leaves the earlier ones as they were,
@@ -210,7 +248,7 @@ Toronto. rideTO's added fields and documentation are under CC BY 4.0, and
 
 ## How to cite
 
-> rideTO (2026). *TTC service alert archive*, version 1.5.0 [data set].
+> rideTO (2026). *TTC service alert archive*, version 1.5.1 [data set].
 > Coverage 2026-08-09 to the `coverage.last_day` in manifest.json. Source
 > data: Toronto Transit Commission live service alerts. URL:
 > https://github.com/shabanmohd/ttc-service-alert-archive

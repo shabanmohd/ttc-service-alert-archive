@@ -1,8 +1,8 @@
 {
   "dataset": "rideto-ttc-alert-archive",
-  "dataset_version": "1.5.0",
+  "dataset_version": "1.5.1",
   "schema_version": 4,
-  "generated_at": "2026-12-24T03:07:31-05:00",
+  "generated_at": "2026-12-24T19:00:00.000Z",
   "time_zone": "America/Toronto",
   "text_included": true,
   "field_set": "gtfsrt",
@@ -99,7 +99,7 @@
     "alerts": 7344,
     "alerts_active_at_snapshot": 20,
     "alerts_end_not_recorded": 32,
-    "corrections": 81,
+    "corrections": 86,
     "outages": 3440,
     "a1_corrected_rows": null,
     "mass_deactivation_rows": 662,
@@ -132,14 +132,14 @@
     {
       "path": "CHANGELOG.md",
       "rows": null,
-      "bytes": 11186,
-      "sha256": "1646b83a3c690f07424a8224bb187c9d3d66260fecdbf71a0188f99ed813c401"
+      "bytes": 12900,
+      "sha256": "1292b0774e6539271cd72b273d1268fbb25d87151d583a6ebcd25fe479c796a0"
     },
     {
       "path": "DATA_DICTIONARY.md",
       "rows": null,
-      "bytes": 16974,
-      "sha256": "7ab3fc611b5620d0c54ca33c48e4f72009883e2cf482b351dd286836b1b8bf04"
+      "bytes": 17555,
+      "sha256": "bfdebfd52c494cb2212a788de929a5c16b145779bdb8589f8a31d0a006fc7af7"
     },
     {
       "path": "DATA_QUALITY_REGISTER.md",
@@ -150,26 +150,26 @@
     {
       "path": "KNOWN_ISSUES.md",
       "rows": null,
-      "bytes": 17738,
-      "sha256": "13420e1dc6e47346053b09c21e1e70113a8dafe8de5035ed279c0f1b3fb34c1e"
+      "bytes": 19204,
+      "sha256": "fc087749581abe83abc2f67764bf0e9ec44fca5b24ab284ceb236be4e14678ec"
     },
     {
       "path": "LICENCE.md",
       "rows": null,
       "bytes": 3873,
-      "sha256": "7ab5d115feab4ec0e9768ba4faddb98a39c5ad28d1b1bf834dca2ea12bdb9fa1"
+      "sha256": "bf6862b8141b5887f97d6b1b91694a0300a0cf507d415878ed12a4efef342c01"
     },
     {
       "path": "METHODOLOGY.md",
       "rows": null,
-      "bytes": 6867,
-      "sha256": "9b8f7ba2fb9aedfd83233ead0acdd28c9525341b53d23021903aba209451bf1b"
+      "bytes": 6944,
+      "sha256": "1bcab8c601f9851693b1e0d511155193e57481e4aadf35c9aecf77ad0b30f520"
     },
     {
       "path": "README.md",
       "rows": null,
-      "bytes": 10156,
-      "sha256": "ffeb600bc340b73044b3121ebcf631a7736be1279bb4f2b312ed581cf937dfc8"
+      "bytes": 11872,
+      "sha256": "1201859a8f0b4483b24125e5193138ea53accf7cc2aad3eb9a96909df1794391"
     },
     {
       "path": "alerts.csv",
@@ -185,9 +185,9 @@
     },
     {
       "path": "corrections.csv",
-      "rows": 81,
-      "bytes": 18219,
-      "sha256": "04787e7273aeddf4b4d1385c1771306f1e5a8341c2c4db5426438dc64c2857cc"
+      "rows": 86,
+      "bytes": 19283,
+      "sha256": "c0091d59bdcba3f02c3abafc44b4ae9a32010e3fbf16a23ad5fcea473433206e"
     },
     {
       "path": "outages.csv",
@@ -1008,8 +1008,8 @@
     {
       "path": "verify.py",
       "rows": null,
-      "bytes": 22982,
-      "sha256": "f408af78ed2d01e648ea4bf2985af7f3cd55f9756c35527166f00a9d4124e85f"
+      "bytes": 27526,
+      "sha256": "03524d3493246abaf48f182a6740f7bbbef55938ac093e196bcf548087877f98"
     }
   ]
 }

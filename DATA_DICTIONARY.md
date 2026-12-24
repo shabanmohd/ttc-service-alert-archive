@@ -48,15 +48,15 @@ One row per event. Rows are ordered by `observed_at`, then `revision_id`.
 |---|---|---|---|---|
 | `revision_id` | integer | Unique id of the row. Never reused. Folded repeats keep the id of the first row. | `1676` | rideTO |
 | `alert_id` | string | rideTO's id for the alert, stable across its revisions. | `ttc-scheduled-1-line1yongeuniversitytherewillbenosubways-73603` | rideTO |
-| `alert_kind` | string | Kind of alert, from `alert_id`: `alert` (service alert), `scheduled` (planned closure), `elev` (elevator or escalator). `scheduled` also holds some live incidents: `corrections.csv` lists them (KNOWN_ISSUES.md, issue 8). | `scheduled` | rideTO |
+| `alert_kind` | string | Kind of alert, from `alert_id`: `alert` (service alert), `scheduled` (planned closure), `elev` (elevator or escalator). Some rows are filed as the wrong one of the first two: `corrections.csv` lists them (KNOWN_ISSUES.md, issue 8). | `scheduled` | rideTO |
 | `ttc_id` | string or null | The TTC's own alert id, for `alert` and `scheduled` kinds only. An alert about several branches has one id per branch: `77646`, `77646-1`, `77646-2`. Keep it as text. To count alerts, use the part before the hyphen (KNOWN_ISSUES.md, issue 14). Cut short on some rows before 1.4.1 (issue 15). | `73603`, `77646-1` | TTC |
 | `event` | string | `revision` (new or changed content), `back_in_service` (rideTO saw the elevator or escalator reported back in service; no text) or `deactivated` (the alert left the feed). | `revision` | rideTO |
 | `observed_at` | time | When rideTO's poll wrote the row. See METHODOLOGY.md. | `2026-08-10T21:06:00.536-04:00` | rideTO |
 | `feed_updated_at` | time or null | The TTC's `lastUpdated` for this content. Null on `deactivated` rows. | `2026-08-06T11:13:06.087-04:00` | TTC, fixed |
 | `feed_updated_at_raw` | string or null | The same time as the TTC feed writes it: Toronto wall clock with a fake `Z`. Rebuilt from the instant. | `2026-08-06T11:13:06.087Z` | TTC |
-| `active_period_start` | time or null | Start of the alert's active period, when the feed gives one. In the `gtfsrt` build (1.5.0) it is null on every planned closure (`scheduled`) and elevator row, and set on every `alert` revision row from 2026-09-30 22:42 Toronto time on (3,900 rows). Null on all rows before that. In the `full` build it also holds the closure window of planned closures. | `2026-09-30T06:24:23.000-04:00` (revision 15667) | TTC, fixed |
+| `active_period_start` | time or null | Start of the alert's active period, when the feed gives one. In the `gtfsrt` build (1.5.1) it is null on every planned closure (`scheduled`) and elevator row, and set on every `alert` revision row from 2026-09-30 22:42 Toronto time on (3,900 rows). Null on all rows before that. In the `full` build it also holds the closure window of planned closures. | `2026-09-30T06:24:23.000-04:00` (revision 15667) | TTC, fixed |
 | `active_period_start_raw` | string or null | The same, as the TTC feed writes it. | `2026-08-10T23:59:00.000Z` | TTC |
-| `active_period_end` | time or null | End of the active period, when the feed gives one. In the `gtfsrt` build (1.5.0) it is set on 240 `alert` rows only; in the `full` build it also holds the end of planned closure windows. | `2026-10-01T02:47:00.000-04:00` (revision 15667) | TTC, fixed |
+| `active_period_end` | time or null | End of the active period, when the feed gives one. In the `gtfsrt` build (1.5.1) it is set on 240 `alert` rows only; in the `full` build it also holds the end of planned closure windows. | `2026-10-01T02:47:00.000-04:00` (revision 15667) | TTC, fixed |
 | `active_period_end_raw` | string or null | The same, as the TTC feed writes it. | `2026-08-11T03:30:00.000Z` | TTC |
 | `header_text` | string or null | The alert text. Cut at 500 characters (one row reaches the limit). Null on `deactivated` and `back_in_service` rows. | `29 Dufferin: Detour southbound via Lawrence Ave W, Caledonia Rd and Glencairn Ave due to a collision.` | TTC |
 | `description_text` | string or null | A copy of the header: rideTO's poller stored the header here, not the TTC's description. Equal to `header_text` in every row but one, where it is null (KNOWN_ISSUES.md, issue 6). Kept so that 1.0.0 readers keep working. For the TTC's own longer text, use `ttc_description`. | as above | TTC |
@@ -119,7 +119,7 @@ or by `ended_at` when the start is not known.
 |---|---|---|---|---|
 | `outage_id` | integer | Unique id: the `revision_id` of the outage's first row. It stays the same when a later release adds the end. | `12` | rideTO |
 | `equipment_type` | string | `elevator` or `escalator`. | `escalator` | rideTO |
-| `equipment_code` | string or empty | The TTC's code for it: from the `alert_id` when it has one, otherwise from the text. Lines 5 and 6 use short codes that repeat at every station (`1`, `ELV01-A`), so use it together with `station`. Empty when the TTC gave none. | `9S1E` | TTC |
+| `equipment_code` | string or empty | The TTC's code for it: from the `alert_id` when it has one, otherwise from the text. Lines 5 and 6 use short codes (`1`, `ELV01-A`) that repeat from station to station, and one can be both an elevator and an escalator, so use it together with `station` and `equipment_type`. Empty when the TTC gave none. For a few outages it comes from the place the text names (KNOWN_ISSUES.md, issue 13). | `9S1E` | TTC |
 | `station` | string | The station the text names. | `Sheppard West` | TTC |
 | `started_at` | time or empty | When rideTO first saw it. Empty when the start was not recorded. | `2026-08-09T13:00:01.238-04:00` | rideTO |
 | `ended_at` | time or empty | When rideTO saw it end. Empty when no end was seen. | `2026-08-09T23:07:00.498-04:00` | rideTO |
@@ -134,24 +134,24 @@ or by `ended_at` when the start is not known.
 
 ## Corrections (`corrections.csv`)
 
-From 1.4.1. One row per `revision` row that rideTO filed as a planned closure
-although its text describes something happening at the time (KNOWN_ISSUES.md,
-issue 8). The rows in `revisions.*` and `alerts.*` keep the values they were
+From 1.4.1. One row per `revision` row that rideTO filed as the wrong kind,
+going by its own text (KNOWN_ISSUES.md, issue 8). To use it, match on
+`revision_id` and take the reviewed values (README.md has an example). The rows in `revisions.*` and `alerts.*` keep the values they were
 stored with; nothing is changed there.
 
 | Field | Meaning | Example |
 |---|---|---|
 | `revision_id`, `alert_id`, `ttc_id`, `observed_at`, `affected_routes` | As in revisions. | `21080` |
 | `published_alert_kind`, `published_effect`, `published_categories` | What `revisions.*` says. | `scheduled`, `SCHEDULED_CLOSURE`, `SCHEDULED_CLOSURE` |
-| `reviewed_alert_kind`, `reviewed_effect`, `reviewed_categories` | What rideTO's parser gives the same words today. | `alert`, `SIGNIFICANT_DELAYS`, `DELAY` |
-| `reason` | `live_incident_filed_as_planned` (a Line 5 or 6 incident, misread because its text names the company that maintains the line) or `delay_filed_as_closure` (a delay put down to planned work). | `delay_filed_as_closure` |
+| `reviewed_alert_kind`, `reviewed_effect`, `reviewed_categories` | What the row should say: the values rideTO's parser gives the same words today or, for `planned_work_filed_as_live`, the ones it gives the same notice when the TTC writes "planned track work". | `alert`, `SIGNIFICANT_DELAYS`, `DELAY` |
+| `reason` | `live_incident_filed_as_planned` (a Line 5 or 6 incident, misread because its text names the company that maintains the line), `delay_filed_as_closure` (a delay put down to planned work) or, from 1.5.1, `planned_work_filed_as_live` (planned subway work the TTC called something else, such as "infrastructure upgrades"). | `delay_filed_as_closure` |
 
 ## Manifest (`manifest.json`)
 
 | Field | Meaning |
 |---|---|
 | `dataset`, `dataset_version`, `schema_version` | Names and versions. The schema version changes only when fields change. |
-| `generated_at` | When the files were built (UTC). |
+| `generated_at` | When the files were built. In UTC (`Z`), except in 1.5.0, which gives the same moment in Toronto time (`-05:00`). |
 | `time_zone` | `America/Toronto`. |
 | `text_included` | False for a text-free build (TTC text fields left null). |
 | `field_set` | `gtfsrt` or `full` (see above). |

@@ -10,8 +10,9 @@ it works the summaries out again from the event rows, by the rules written in
 KNOWN_ISSUES.md and DATA_DICTIONARY.md, and compares.
 
 What it cannot tell you: whether one of those rules is wrong, whether rideTO
-saw everything the TTC posted, or whether the TTC was right. And someone who
-changes a file can change the manifest too, so download a release from
+saw everything the TTC posted, whether a correction is the right one, or
+whether the TTC was right. And someone who changes a file can change the
+manifest too, so download a release from
 https://github.com/shabanmohd/ttc-service-alert-archive.
 
 It exits with 0 when every check passes and 1 when one fails.
@@ -25,6 +26,7 @@ import json
 import os
 import re
 import sys
+import zlib
 from collections import Counter, defaultdict
 from datetime import date, datetime, timedelta, timezone
 
@@ -33,17 +35,52 @@ csv.field_size_limit(10 ** 9)
 ENDS = ("deactivated", "back_in_service")
 FEED_OUTAGE_MIN = 20  # this many alerts ending in one reading is a failed feed
 SAME_OUTAGE = 90  # seconds between two records of one machine that are one outage
-# The files each schema_version added. A release must have all up to its own.
-FILES_SINCE = {1: ["alerts.csv", "alerts.jsonl.gz", "revisions.csv"], 3: ["corrections.csv"], 4: ["outages.csv"]}
+# What each schema_version added. A release must have all of it up to its own,
+# whatever its manifest says: a manifest can lose a file or a column too.
+FILES_SINCE = {
+    1: ["alerts.csv", "alerts.jsonl.gz", "revisions.csv", "README.md", "DATA_DICTIONARY.md", "KNOWN_ISSUES.md",
+        "METHODOLOGY.md", "LICENCE.md", "CHANGELOG.md"],
+    3: ["corrections.csv", "DATA_QUALITY_REGISTER.md"],
+    4: ["outages.csv", "verify.py"],
+}
+COLUMNS_SINCE = {
+    "revision_fields": {
+        1: ["revision_id", "alert_id", "alert_kind", "ttc_id", "event", "observed_at", "active_period_start",
+            "active_period_end", "header_text", "description_text", "effect", "categories", "affected_routes",
+            "repeats_folded", "mass_deactivation"],
+        2: ["ttc_description"],
+    },
+    "alert_fields": {
+        1: ["alert_id", "alert_kind", "ttc_id", "first_observed_at", "last_observed_at", "start_unknown",
+            "status_at_snapshot", "ended_at", "observed_minutes", "revision_count", "deactivation_count",
+            "mass_deactivation_count", "first_header_text", "last_header_text", "effects", "categories",
+            "affected_routes", "last_active_period_start", "last_active_period_end"],
+        3: ["duration_flags"],
+    },
+    "correction_fields": {
+        3: ["revision_id", "alert_id", "ttc_id", "observed_at", "affected_routes", "published_alert_kind",
+            "published_effect", "published_categories", "reviewed_alert_kind", "reviewed_effect",
+            "reviewed_categories", "reason"],
+    },
+    "outage_fields": {
+        4: ["outage_id", "equipment_type", "equipment_code", "station", "started_at", "ended_at", "duration_minutes",
+            "duration_flags", "status", "ended_by", "revision_count", "alert_ids", "end_revision_id",
+            "first_header_text", "last_header_text"],
+    },
+}
+NEWEST_SCHEMA = 4
 
 
 # ---- reading ---------------------------------------------------------------
 
-def read_csv(path):
+def read_csv(path, fields):
+    """The columns, the rows, and what is wrong with the table's shape."""
     with open(path, encoding="utf-8", newline="") as f:
-        rows = csv.reader(f)
-        head = next(rows)
-        return head, [dict(zip(head, r)) for r in rows]
+        head, *rows = csv.reader(f)
+    problems = [] if head == fields else ["the columns are not the manifest's"]
+    problems += ["row %d has %d cells, there are %d columns" % (n, len(r), len(head))
+                 for n, r in enumerate(rows, 1) if len(r) != len(head)]
+    return head, [dict(zip(head, r)) for r in rows], problems
 
 
 def read_jsonl_gz(path):
@@ -67,6 +104,13 @@ def as_cell(value):
 def when(text):
     """An ISO time with an offset, as a moment in time."""
     return datetime.strptime(text[:-3] + text[-2:], "%Y-%m-%dT%H:%M:%S.%f%z")
+
+
+def midnight(day):
+    """The first moment of a Toronto day, as the manifest writes it."""
+    for hours in (-4, -5):
+        if toronto_offset(datetime(day.year, day.month, day.day, tzinfo=timezone(timedelta(hours=hours)))) == hours:
+            return "%sT00:00:00-%02d:00" % (day, -hours)
 
 
 def toronto_offset(moment):
@@ -288,7 +332,17 @@ def verify(folder):
     if problems:
         print("\nStopped: this is not a whole release.")
         return 1
-    problems = []
+    if schema > NEWEST_SCHEMA:
+        report.skip("This release is newer than this script (schema %s): use the verify.py that came with it" % schema)
+    problems = ["%s twice in %s" % (c, table) for table in COLUMNS_SINCE for c, n in Counter(manifest.get(table, [])).items() if n > 1]
+    problems += ["%s is not in %s, and a release of schema %s has it" % (c, table, schema)
+                 for table, added in COLUMNS_SINCE.items() for since, names in added.items() if since <= schema
+                 for c in names if c not in manifest.get(table, [])]
+    report.check("Every table has the columns its kind must have", problems)
+    if problems:
+        print("\nStopped: this is not a whole release.")
+        return 1
+    problems = ["%s is in the manifest %d times" % (p, n) for p, n in Counter(f["path"] for f in manifest["files"]).items() if n > 1]
     for path, f in listed.items():
         if not os.path.exists(at(path)):
             problems.append("%s is missing" % path)
@@ -321,14 +375,26 @@ def verify(folder):
         day = path[-len("2026-01-01.jsonl.gz"):][:10]
         if any(r["observed_at"][:10] != day for r in rows):
             problems.append("%s holds a row of another day" % path)
+        problems += ["%s, revision_id %s: the fields are not the manifest's" % (path, r.get("revision_id"))
+                     for r in rows if list(r) != manifest["revision_fields"]]
         events += rows
-    first, last = date(*map(int, cover["first_day"].split("-"))), date(*map(int, cover["last_day"].split("-")))
+    # The first and last day come from the rows, not from what the manifest says.
+    first, last = (date(*map(int, events[n]["observed_at"][:10].split("-"))) for n in (0, -1))
     have = {p[-len("2026-01-01.jsonl.gz"):][:10] for p in days}
     problems += ["no file for %s" % d for d in (str(first + timedelta(n)) for n in range((last - first).days + 1)) if d not in have]
     report.check("Every day has its file, with its own rows only", problems, "%d days" % len(days))
 
-    head, flat = read_csv(at("revisions.csv"))
-    problems = [] if head == manifest["revision_fields"] else ["the columns are not the manifest's"]
+    covered = {
+        "first_day": str(first),
+        "last_day": str(last),
+        "first_observed_at": events[0]["observed_at"],
+        "last_observed_at": events[-1]["observed_at"],
+        "until_exclusive": midnight(last + timedelta(1)),
+    }
+    report.check("The manifest's coverage is that of the rows", ["%s: the rows give %s, the manifest says %s" % (k, v, cover.get(k))
+                 for k, v in covered.items() if cover.get(k) != v], "%s to %s" % (first, last))
+
+    head, flat, problems = read_csv(at("revisions.csv"), manifest["revision_fields"])
     problems += table_differences(head, events, flat, "revision_id")
     report.check("revisions.csv says the same as the daily files", problems, "%d events" % len(events))
 
@@ -336,9 +402,7 @@ def verify(folder):
     problems = ["revision_id %s is there %d times" % (i, n) for i, n in ids.items() if n > 1]
     order = [(when(r["observed_at"]), r["revision_id"]) for r in events]
     problems += ["revision_id %s is out of order" % b[1] for a, b in zip(order, order[1:]) if b < a]
-    until = datetime.strptime(cover["until_exclusive"][:-3] + cover["until_exclusive"][-2:], "%Y-%m-%dT%H:%M:%S%z")
-    problems += ["revision_id %s is after the release ends" % i for t, i in order if t >= until]
-    report.check("Every event is there once, in order, before the release ends", problems)
+    report.check("Every event is there once, in order", problems)
 
     problems = []
     for r in events:
@@ -365,6 +429,8 @@ def verify(folder):
         elif (own.group(1) if own else None) != r["ttc_id"]:
             problems.append("revision_id %s: ttc_id %s, its alert_id ends in %s" % (r["revision_id"], r["ttc_id"], own and own.group(1)))
     report.check("Every ttc_id is the whole TTC id in its alert_id", problems)
+    if problems and schema < 3:
+        print("        Known in every release before 1.4.1, which corrected it (KNOWN_ISSUES.md, issue 15).")
 
     ended = Counter(r["observed_at"] for r in events if r["event"] == "deactivated")
     flagged = {r["observed_at"] for r in events if r["mass_deactivation"]}
@@ -378,8 +444,8 @@ def verify(folder):
     for r in events:
         by_alert[r["alert_id"]].append(r)
     alerts = read_jsonl_gz(at("alerts.jsonl.gz"))
-    head, flat = read_csv(at("alerts.csv"))
-    problems = [] if head == manifest["alert_fields"] else ["the columns are not the manifest's"]
+    head, flat, problems = read_csv(at("alerts.csv"), manifest["alert_fields"])
+    problems += ["alert_id %s: the fields are not the manifest's" % a.get("alert_id") for a in alerts if list(a) != manifest["alert_fields"]]
     problems += table_differences(head, alerts, flat, "alert_id")
     report.check("alerts.csv says the same as alerts.jsonl.gz", problems, "%d alert records" % len(alerts))
 
@@ -394,9 +460,8 @@ def verify(folder):
 
     found = None
     if "outages.csv" in listed:
-        head, flat = read_csv(at("outages.csv"))
+        head, flat, problems = read_csv(at("outages.csv"), manifest["outage_fields"])
         found = outages(by_alert, no_end)
-        problems = [] if head == manifest["outage_fields"] else ["the columns are not the manifest's"]
         problems += table_differences(head, found, flat, "outage_id")
         report.check("Every elevator and escalator outage follows from its event rows", problems, "%d outages" % len(found))
     else:
@@ -404,9 +469,9 @@ def verify(folder):
 
     fixed = None
     if "corrections.csv" in listed:
-        head, fixed = read_csv(at("corrections.csv"))
+        head, fixed, problems = read_csv(at("corrections.csv"), manifest["correction_fields"])
         by_id = {str(r["revision_id"]): r for r in events}
-        problems = [] if head == manifest["correction_fields"] else ["the columns are not the manifest's"]
+        problems += ["revision_id %s is corrected %d times" % (i, n) for i, n in Counter(c["revision_id"] for c in fixed).items() if n > 1]
         for c in fixed:
             r = by_id.get(c["revision_id"])
             if not r:
@@ -418,7 +483,9 @@ def verify(folder):
                 problems.append("revision_id %s: %s" % (c["revision_id"], ", ".join(bad)))
             elif all(c["published_" + f] == c["reviewed_" + f] for f in ("alert_kind", "effect", "categories")):
                 problems.append("revision_id %s: nothing is corrected" % c["revision_id"])
-        report.check("Every correction points at a published row and quotes it", problems, "%d corrections" % len(fixed))
+            elif c["reviewed_alert_kind"] not in ("alert", "scheduled") or not c["reason"]:
+                problems.append("revision_id %s: reviewed as %r, reason %r" % (c["revision_id"], c["reviewed_alert_kind"], c["reason"]))
+        report.check("Every correction points at one published row and quotes it", problems, "%d corrections" % len(fixed))
     else:
         report.skip("This release has no corrections.csv (it came with 1.4.1)")
 
@@ -446,6 +513,9 @@ def verify(folder):
         "alerts_active_at_snapshot": states["active"],
         "alerts_end_not_recorded": states["end_not_recorded"],
     }
+    if "repeats_folded_published" not in stats and "repeats_folded" in stats:
+        del counted["repeats_folded_published"]
+        report.skip("The count of folded repeats is not checked: before 1.1.1 it also counted rows the release leaves out")
     if found is not None:
         counted["outages"] = len(found)
     if fixed is not None:
@@ -463,4 +533,8 @@ if __name__ == "__main__":
     if where in ("-h", "--help") or not os.path.exists(os.path.join(where, "manifest.json")):
         print(__doc__ if where in ("-h", "--help") else "%s has no manifest.json: give the folder of a release." % where)
         sys.exit(0 if where in ("-h", "--help") else 2)
-    sys.exit(verify(where))
+    try:
+        sys.exit(verify(where))
+    except (OSError, EOFError, zlib.error, ValueError, LookupError, TypeError) as error:
+        print("\nFAIL  Stopped: a file cannot be read as it should be. %s: %s" % (type(error).__name__, error))
+        sys.exit(1)
