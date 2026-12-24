@@ -51,8 +51,9 @@ next good poll brought them back. 27 polls ended 20 or more alerts at once,
 662 rows in this dataset, the last on 2026-09-24 17:41 Toronto time; rideTO fixed it
 that night. Those rows are kept and marked `mass_deactivation: true`; the
 alert's next row is usually its return. **Do not count them as real ends.**
-Alert durations in `alerts.*` are only as good as the last deactivation:
-check `mass_deactivation_count`.
+Alert durations in `alerts.*` are only as good as the last deactivation. From
+1.4.1 `duration_flags` says so: `ended_in_feed_outage` marks an alert whose
+last row is one of these.
 
 ## 4. A return with the same content is not recorded
 
@@ -106,12 +107,17 @@ outage look the same here. No day has zero rows.
   `effect`.
 - **Line 1 directions** (register A9): "northbound" means toward Finch on the
   Yonge side and toward Vaughan on the University side.
-- **Line 5 and 6 text** (register A10) ends with an ownership sentence that
-  mentions maintenance. Before 2026-09-26, rideTO's parser read that as
-  planned work: 78 revisions (60 alerts) of live Line 5 and 6 incidents have
-  `alert_kind` `scheduled` and `effect` `SCHEDULED_CLOSURE`. The text is
-  right, the two parsed fields are not. Leave them out when you count planned
-  closures.
+- **Live incidents filed as planned closures** (register A10): 81 revisions
+  (63 alerts) have `alert_kind` `scheduled` and `effect` `SCHEDULED_CLOSURE`
+  but describe something happening at the time. The text is right, the parsed
+  fields are not. `corrections.csv` lists each one with the values rideTO
+  gives the same words today; the rows themselves keep the values they were
+  stored with. Leave them out when you count planned closures.
+  - 78 are Line 5 and 6 incidents from before 2026-09-26. Their text ends with
+    a sentence that names the company maintaining the line, and rideTO's
+    parser read that as planned work.
+  - 3 are delays put down to planned work (504 King and 304 King on
+    2026-10-24, Line 1 on 2026-11-27). The TTC itself filed them as delays.
 - **Planned closures are mostly elsewhere** (register A8): the TTC posts
   most planned work on its service advisories page, not in this feed, so
   this archive under-counts planned closures.
@@ -125,7 +131,8 @@ outage look the same here. No day has zero rows.
   were never assigned (normal for a database sequence). The table is
   append-only by design: rows are never edited or deleted.
 - `alert_id` is rideTO's id. For `alert` and `scheduled` kinds it ends in
-  the TTC's own alert id (`ttc_id`). Elevators and escalators have no TTC
+  the TTC's own alert id (`ttc_id`), which can have a hyphen in it (issue
+  14). Elevators and escalators have no TTC
   alert id. An elevator with a TTC elevator code gets an id built from that
   code and the station name, for example `ttc-elev-3S2L-stclairwest`: 201 of
   the 214 elevator ids. The other 13 elevators and every escalator get an id
@@ -175,8 +182,8 @@ feed item, and 1.1.0 takes the description from those copies.
 - **How a row is matched.** The raw copy must be the same alert (the
   `alert_id` rideTO stored it as, checked again by rebuilding the id from the
   raw item), have exactly the row's header, and have been in the feed while
-  the row was the alert's latest version. All 8,842 usable copies passed the
-  id check; none disagreed. Slow-zone copies (141) are not used: they are not
+  the row was the alert's latest version. All 8,775 usable copies passed the
+  id check; none disagreed. Slow-zone copies (142) are not used: they are not
   in this build.
 - **Left empty when not certain** (6 rows since 2026-10-18):
   - revision 20352 (a planned closure, 2026-10-21): the raw copy was first
@@ -190,7 +197,7 @@ feed item, and 1.1.0 takes the description from those copies.
   seen 2026-10-14) had a description from 2026-10-18 on; it is not attached.
 - **Service resumed notices carry the old text.** When a "Regular service
   has resumed" notice has a description, it is nearly always the ended
-  disruption's: 113 of the 114 raw copies of such notices with a description
+  disruption's: 107 of the 108 raw copies of such notices with a description
   repeated the description the same TTC alert had during the disruption. It
   describes the disruption, not the resumption. Those notices are not in
   this build (README.md, "What is left out"), and a `back_in_service` row
@@ -232,3 +239,42 @@ elevator or escalator came back into the feed with the same text, which adds
 no row (issue 4), or the outage began before 2026-08-09 (issue 2). Leave
 these out of durations. They are common for escalators: of 2,593 escalator
 outages with an end, 807 have an unknown start.
+
+## 14. One TTC alert can be several rows: how to count
+
+A row in `alerts.*` is one `alert_id`, and that id is built partly from the
+alert's first words. So one TTC alert can have several rows:
+
+- **It was reworded.** "No service between Woodbine and Victoria Park" becomes
+  "Trains are not stopping at Victoria Park" under the same TTC number, and
+  gets a second row.
+- **It covers several branches.** The TTC sends one item per branch and numbers
+  them `77646`, `77646-1`, `77646-2`.
+
+This build has 5,798 service alert and planned closure rows for 5,223 TTC
+alert numbers. Counting rows makes a route with long, often reworded
+disruptions look worse than it was.
+
+**How to count.** Take the part of `ttc_id` before the hyphen and count each
+number once. For one route, count each number once among the rows whose
+`affected_routes` hold that route. Do not count whole `ttc_id` values per
+route: an alert can start as `74342-1` and go on as `74342` on the same branch.
+
+- **Elevators and escalators have no `ttc_id`.** Count their outages from the
+  revision rows (issue 13).
+- **`effect` is wider and narrower than its name.** `NO_SERVICE` includes
+  trains passing one station without stopping. A stretch with no trains where
+  shuttle buses run is often filed `SHUTTLE`. To count unplanned stoppages,
+  look for "No service" in `first_header_text` or `last_header_text` of the
+  `alert` rows. Count planned closures apart: they are worded in other ways
+  ("There will be no subway service", "will be closed"), and the TTC posts most
+  of them elsewhere (issue 8).
+
+## 15. `ttc_id` was cut short on some alerts before 1.4.1
+
+Up to 1.4.0, an id with a hyphen lost everything before it: `77646-1` was
+published as `1`. That hit 46 alerts and 96 revision rows, in 42 daily files,
+from 2026-08-12 to 2026-12-20. Grouping by `ttc_id` put unrelated disruptions
+together. 1.4.1 publishes the whole id and changes nothing else in those rows.
+`alert_id` was always right. Every build now compares `ttc_id` with the TTC's
+own id in the raw feed copies rideTO still has (60 days of them).

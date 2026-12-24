@@ -65,7 +65,8 @@ the same files, byte for byte.
    once is marked `mass_deactivation` on each of those rows. Every such poll
    in this archive was a failed or empty fetch, not the TTC ending alerts.
 5. **Per-alert summary.** `alerts.*` groups each alert's published rows: the
-   first and last row, counts, and whether the last event is a deactivation.
+   first and last row, counts, whether the last event is a deactivation, and
+   why its duration may be wrong (`duration_flags`).
 6. **Field set.** The `gtfsrt` build (`--gtfsrt-fields`) keeps only fields
    with a GTFS-RT equivalent (README.md). It empties the closure windows of
    `scheduled` alerts before step 3, so revisions that differed only in
@@ -88,8 +89,13 @@ the same files, byte for byte.
    trimmed and left out when it only repeats the header. A row is left
    empty when no copy qualifies, when its copies disagree, and always before
    2026-10-18 (KNOWN_ISSUES.md, issue 12).
-9. **Files.** One gzipped JSON Lines file per Toronto day (by `observed_at`),
-   month folders, two CSVs, and `manifest.json` with SHA-256 checksums.
+9. **Ids and corrections.** `ttc_id` is read from the end of `alert_id` and
+   compared with the TTC's own id in the raw feed copies rideTO still has (60
+   days of them); one that differs stops the build. A planned closure row whose
+   own words describe a live incident is listed in `corrections.csv`, and
+   stays as it was stored (KNOWN_ISSUES.md, issue 8).
+10. **Files.** One gzipped JSON Lines file per Toronto day (by `observed_at`),
+    month folders, three CSVs, and `manifest.json` with SHA-256 checksums.
 
 ## Reproducing it
 

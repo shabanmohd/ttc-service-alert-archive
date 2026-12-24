@@ -1,36 +1,129 @@
-# TTC service alert archive (rideTO)
+# TTC service alert archive
 
-A record of the TTC's service disruptions, detours, planned closures and
-elevator and escalator outages that rideTO saw in the TTC's live alerts feed,
-and every change rideTO saw to each of them, from 2026-08-09 onward. The
-TTC's feed shows only what is true right now: when an alert changes, the old
-text is gone, and when it ends, the alert disappears. This archive keeps the
-history. It does not hold every notice the TTC posts: see "What is left out".
+Every TTC service alert rideTO has seen since August 9, 2026, and every
+change to each one: disruptions, detours, planned closures, and elevator and
+escalator outages. The TTC's own feed shows only what is true right now. When
+an alert changes, the old text is gone, and when it ends, the alert
+disappears. This archive keeps the history.
 
-Status: **version 1.4.0 (2026-12-21).** See LICENCE.md before you reuse it,
-and CHANGELOG.md for what changed since 1.0.0.
+**Version 1.4.1 (2026-12-24).** 2026-08-09 to 2026-12-20, 134 days, 7,344
+alert records, 19,204 recorded events. A new release comes out every Monday.
 
-## Start here
+Made by rideTO, an independent app for TTC riders (rideto.ca). rideTO is not
+the TTC and is not endorsed by the TTC.
 
-- Open `alerts.csv` (one row per alert) or `revisions.csv` (one row per
-  change) in a spreadsheet, or read the `.jsonl.gz` files in code.
-- Read KNOWN_ISSUES.md before counting anything. Four traps: an alert that
-  "ends" during a feed outage did not really end (`mass_deactivation`), quiet
-  periods and polling gaps look the same, some `scheduled` rows are live
-  Line 5 and 6 incidents, and `observed_minutes` in `alerts.csv` is not how
-  long an elevator or escalator was out. One elevator keeps one `alert_id`
-  across all its outages, so for elevator or escalator durations use the
-  revision rows, not `alerts.csv` (KNOWN_ISSUES.md, issue 13).
-- Licence in one line: the TTC's alert text and times are under the Open
-  Government Licence - Toronto, rideTO's added fields and docs under CC BY
-  4.0. Credit lines are in LICENCE.md and below.
+## Find what you need
 
-## Who made it
+| I want to... | Open |
+|---|---|
+| Look up or count alerts | [`alerts.csv`](alerts.csv), after reading "Before you count" |
+| See how one alert's wording changed | [`revisions.csv`](revisions.csv) |
+| Measure how long elevators were out | [`revisions.csv`](revisions.csv), with [KNOWN_ISSUES.md](KNOWN_ISSUES.md), issue 13 |
+| See which records rideTO filed wrongly | [`corrections.csv`](corrections.csv) |
+| Know what a column means | [DATA_DICTIONARY.md](DATA_DICTIONARY.md) |
+| Know what the data cannot tell you | [KNOWN_ISSUES.md](KNOWN_ISSUES.md) |
+| See the TTC and City data problems rideTO found | [DATA_QUALITY_REGISTER.md](DATA_QUALITY_REGISTER.md) |
+| Check that a file is complete | [`manifest.json`](manifest.json) |
 
-rideTO, an independent app for TTC riders (rideto.ca). rideTO is not the TTC
-and is not endorsed by the TTC. The alert text and times come from the
-Toronto Transit Commission. The parsed fields, the corrections and this
-documentation are rideTO's work.
+## Before you count
+
+- **One TTC alert can be several rows.** When the TTC rewords an alert, it can
+  get a new row. To count alerts, count each TTC number once: the part of
+  `ttc_id` before the hyphen (KNOWN_ISSUES.md, issue 14).
+- **A row's duration is not always the length of the disruption.** Use
+  `observed_minutes` only where `duration_flags` is empty.
+- **Elevators and escalators reuse one row for many outages.** For outage
+  lengths, use the revision rows (KNOWN_ISSUES.md, issue 13).
+- **Some ends are not real.** When the TTC's feed failed, every alert seemed to
+  end at once. Those rows say `mass_deactivation` (KNOWN_ISSUES.md, issue 3).
+- **Some live incidents are filed as planned closures.** Leave out the rows in
+  `corrections.csv` when you count planned closures.
+- **A quiet period and a gap in collection look the same**
+  (KNOWN_ISSUES.md, issue 7).
+
+## Example: the most detoured routes
+
+This counts each TTC alert once per route. It needs Python 3 and nothing else.
+
+```python
+import csv
+from collections import defaultdict
+
+alerts = defaultdict(set)
+with open("alerts.csv", encoding="utf-8", newline="") as f:
+    for row in csv.DictReader(f):
+        if "DETOUR" in row["effects"].split("|"):
+            for route in row["affected_routes"].split("|"):
+                alerts[route].add(row["ttc_id"].split("-")[0])
+
+for route, numbers in sorted(alerts.items(), key=lambda r: -len(r[1]))[:5]:
+    print(route, len(numbers))
+```
+
+Other ways in:
+
+```sh
+# Every event of one day
+gunzip -c revisions/2026/10/2026-10-15.jsonl.gz | head
+
+# Check a file against manifest.json files[].sha256
+shasum -a 256 alerts.csv
+```
+
+In pandas: `pandas.read_json("alerts.jsonl.gz", lines=True)`. In DuckDB:
+`select * from read_json_auto('revisions/*/*/*.jsonl.gz') limit 10;`. The
+CSVs are UTF-8; list fields are joined with `|`.
+
+## What is in it
+
+| File | What it holds |
+|---|---|
+| `alerts.csv`, `alerts.jsonl.gz` | One summary row per alert record: first and last time seen, how many changes, when it ended. |
+| `revisions.csv` | One row per event: a new or changed alert, an elevator or escalator back in service, or an alert leaving the feed. |
+| `revisions/YYYY/MM/YYYY-MM-DD.jsonl.gz` | The same rows, one gzipped JSON Lines file per Toronto calendar day. |
+| `corrections.csv` | Records rideTO filed wrongly, with the values it gives the same words today. |
+| `manifest.json` | Coverage, row counts and a SHA-256 checksum for every file. |
+| `DATA_DICTIONARY.md` | Every field: type, meaning, example and source. |
+| `METHODOLOGY.md` | How the data is collected and processed. |
+| `KNOWN_ISSUES.md` | Defects and gaps, with dates. |
+| `DATA_QUALITY_REGISTER.md` | The data problems rideTO found in the TTC and City datasets it uses, with evidence and status. |
+| `LICENCE.md` | Terms for the TTC data and for rideTO's additions. |
+| `CHANGELOG.md` | What changed in each version. |
+
+All times are ISO 8601 with the Toronto UTC offset, for example
+`2026-08-10T21:04:16.123-04:00`. `observed_at` is when rideTO saw a change (it
+polls every minute), not when the TTC made it. A `deactivated` row (the alert
+left the feed) and a `back_in_service` row have no text. `ttc_description`
+holds the TTC's own longer description when it says more than the header,
+**from 2026-10-18 only**: rideTO did not keep that text before then
+(KNOWN_ISSUES.md, issue 12).
+
+## Coverage
+
+- From 2026-08-09 (the first row is 12:32 p.m. Toronto time) to the last day
+  named in `manifest.json` (`coverage.last_day`). Every day in between has
+  rows.
+- TTC only: subway, streetcar, bus, elevators and escalators. No GO Transit,
+  UP Express or other agencies.
+- Anything before 2026-08-09 is not in the archive and cannot be recovered
+  from the TTC feed.
+- It does not hold every notice the TTC posts: see "What is left out, and why".
+
+## How often it updates
+
+Weekly, on Mondays. Each version is a snapshot of rideTO's archive table,
+which grows with every poll. From 1.2.0 each Monday release adds every
+complete day since the previous release, up to the end of the Sunday before
+it (Toronto time), so every day it holds is complete. Each version is
+listed in CHANGELOG.md with its coverage. Version 1.4.1 runs to the end of
+2026-12-20.
+
+A new release adds new daily files and leaves the earlier ones as they were,
+with two exceptions. A repeat seen in the new week is counted on the first
+row of its run, which can be an earlier day (KNOWN_ISSUES.md, issue 5). And a
+correction can change earlier days: 1.4.1 did, once (issue 15). A changed file
+gets a new checksum, and CHANGELOG.md says which. The CSVs and
+`alerts.jsonl.gz` are rebuilt every time.
 
 ## What is left out, and why
 
@@ -72,82 +165,23 @@ nobody can check the earlier months this way.
   planned closures and the feed's own time strings. `manifest.json` says
   which build this is (`field_set` `gtfsrt`, `scope` `open-feed`).
 
-## What is in it
+## Licence and credit
 
-| File | What it holds |
-|---|---|
-| `revisions/YYYY/MM/YYYY-MM-DD.jsonl.gz` | One row per event (a new or changed alert, an elevator or escalator back in service, or an alert leaving the feed), one gzipped JSON Lines file per Toronto calendar day, grouped in month folders. |
-| `alerts.jsonl.gz` | One summary row per alert: first and last time seen, how many changes, when it ended. |
-| `revisions.csv` | Every row of the daily files in one CSV, for spreadsheets. |
-| `alerts.csv` | The per-alert summary as CSV. |
-| `manifest.json` | Coverage, row counts and a SHA-256 checksum for every file. |
-| `DATA_DICTIONARY.md` | Every field: type, meaning, example and source. |
-| `METHODOLOGY.md` | How the data is collected and processed. |
-| `KNOWN_ISSUES.md` | Defects and gaps, with dates. Read this before drawing conclusions. |
-| `DATA_QUALITY_REGISTER.md` | The data problems rideTO found in the TTC and City datasets it uses, with evidence and status. |
-| `LICENCE.md` | Terms for the TTC data and for rideTO's additions. |
-| `CHANGELOG.md` | What changed in each version. |
+The TTC's alert text and times are under the Open Government Licence -
+Toronto. rideTO's added fields and documentation are under CC BY 4.0. Read
+LICENCE.md before you reuse the data, and keep this credit:
 
-All times are ISO 8601 with the Toronto UTC offset, for example
-`2026-08-10T21:04:16.123-04:00`. A `deactivated` row has no text: it only
-says the alert left the feed. A `back_in_service` row has no text
-either. `ttc_description` holds the TTC's own longer description when it says
-more than the header, **from 2026-10-18 only**: before that date it is always
-empty, because rideTO did not keep that text (KNOWN_ISSUES.md, issue 12). `observed_at` is when rideTO saw a change (it polls every minute), not
-when the TTC made it.
-
-## Coverage
-
-- From 2026-08-09 (the first row is 12:32 p.m. Toronto time) to the last day
-  named in `manifest.json` (`coverage.last_day`). Every day in between has
-  rows.
-- TTC only: subway, streetcar, bus, elevators and escalators. No GO Transit,
-  UP Express or other agencies.
-- Anything before 2026-08-09 is not in the archive and cannot be recovered
-  from the TTC feed.
-
-## How often it updates
-
-Weekly, on Mondays. Each version is a snapshot of rideTO's archive table,
-which grows with every poll. From 1.2.0 each Monday release adds every
-complete day since the previous release, up to the end of the Sunday before
-it (Toronto time), so every day it holds is complete. Each version is
-listed in CHANGELOG.md with its coverage. Version 1.4.0 runs to the end of
-2026-12-20.
-
-A new release adds new daily files and leaves the earlier ones as they were,
-with one exception: a repeat seen in the new week is counted on the first
-row of its run, which can be an earlier day (KNOWN_ISSUES.md, issue 5). That
-day's file then gets a new checksum, and CHANGELOG.md names it. The CSVs and
-`alerts.jsonl.gz` are rebuilt every time.
-
-## Quick start
-
-```sh
-# All revisions for one day
-gunzip -c revisions/2026/10/2026-10-15.jsonl.gz | head
-
-# Check the files against the manifest
-shasum -a 256 alerts.csv   # compare with manifest.json files[].sha256
-```
-
-In Python: `pandas.read_json("alerts.jsonl.gz", lines=True)`, or open
-`alerts.csv` in a spreadsheet. In DuckDB:
-`select * from read_json_auto('revisions/*/*/*.jsonl.gz') limit 10;`. The CSVs are UTF-8; list fields are joined
-with `|`.
+> Contains information licensed under the Open Government Licence – Toronto.
+> Source: Toronto Transit Commission.
 
 ## How to cite
 
-> rideTO (2026). *TTC service alert archive*, version 1.4.0 [data set].
+> rideTO (2026). *TTC service alert archive*, version 1.4.1 [data set].
 > Coverage 2026-08-09 to the `coverage.last_day` in manifest.json. Source
 > data: Toronto Transit Commission live service alerts. URL:
 > https://github.com/shabanmohd/ttc-service-alert-archive
 
-Also keep the TTC credit: "Contains information licensed under the Open
-Government Licence – Toronto." (LICENCE.md).
-
 ## Contact
 
-Questions and corrections: open an issue in this repository, or write through
-rideto.ca. If you find an error, please
-include the `revision_id` or `alert_id`.
+Found an error, or have a question? Open an issue in this repository, or write
+through rideto.ca. Please include the `revision_id` or `alert_id`.

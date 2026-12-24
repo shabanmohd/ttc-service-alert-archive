@@ -1,5 +1,33 @@
 # Changelog
 
+## 1.4.1 (2026-12-24)
+
+A correction. Same alerts, same rows and same days as 1.4.0 (7,344 alerts,
+19,204 rows, to the end of 2026-12-20). A review of 1.4.0 found the first
+problem below.
+
+- **`ttc_id` is whole again on 46 alerts (96 rows).** When the TTC sends one
+  item per branch it numbers them `77646`, `77646-1`, `77646-2`. The archive
+  kept only what came after the hyphen, so those alerts read `1` or `2`, and
+  grouping by `ttc_id` put unrelated disruptions together. If you grouped or
+  joined on `ttc_id`, please run it again (KNOWN_ISSUES.md, issue 15).
+- 42 of the 134 daily files therefore have new checksums. No other value in
+  any earlier row changed.
+- **New column in `alerts.*`: `duration_flags`.** It says when
+  `observed_minutes` is not how long the disruption lasted: 7 alerts with an
+  unknown start, 4 whose end was a feed outage, and 628 that ended and came
+  back (608 of them elevators and escalators). One alert can have two flags.
+- **New file: `corrections.csv`.** The 81 rows rideTO filed as planned closures
+  although they describe something happening at the time. 78 were already in
+  KNOWN_ISSUES.md, issue 8; 3 are new. The rows themselves are unchanged.
+- **How to count alerts** is now written down (KNOWN_ISSUES.md, issue 14): one
+  TTC alert can be several rows, so count TTC numbers, not rows.
+- README.md is rewritten to start with what you can do with the data.
+  LICENCE.md names version 1.4.1 and `corrections.csv`; its terms are
+  unchanged.
+- `manifest.json`: `schema_version` is 3 (was 2), with `correction_fields` and
+  `stats.corrections`.
+
 ## 1.4.0 (2026-12-21)
 
 - Coverage extended by seven days, to the end of 2026-12-20 (891 rows,

@@ -48,15 +48,15 @@ One row per event. Rows are ordered by `observed_at`, then `revision_id`.
 |---|---|---|---|---|
 | `revision_id` | integer | Unique id of the row. Never reused. Folded repeats keep the id of the first row. | `1676` | rideTO |
 | `alert_id` | string | rideTO's id for the alert, stable across its revisions. | `ttc-scheduled-1-line1yongeuniversitytherewillbenosubways-73603` | rideTO |
-| `alert_kind` | string | Kind of alert, from `alert_id`: `alert` (service alert), `scheduled` (planned closure), `elev` (elevator or escalator). `scheduled` also holds some Line 5 and 6 live incidents (KNOWN_ISSUES.md, issue 8). | `scheduled` | rideTO |
-| `ttc_id` | string or null | The TTC's own alert id, for `alert` and `scheduled` kinds only. | `73603` | TTC |
+| `alert_kind` | string | Kind of alert, from `alert_id`: `alert` (service alert), `scheduled` (planned closure), `elev` (elevator or escalator). `scheduled` also holds some live incidents: `corrections.csv` lists them (KNOWN_ISSUES.md, issue 8). | `scheduled` | rideTO |
+| `ttc_id` | string or null | The TTC's own alert id, for `alert` and `scheduled` kinds only. An alert about several branches has one id per branch: `77646`, `77646-1`, `77646-2`. Keep it as text. To count alerts, use the part before the hyphen (KNOWN_ISSUES.md, issue 14). Cut short on some rows before 1.4.1 (issue 15). | `73603`, `77646-1` | TTC |
 | `event` | string | `revision` (new or changed content), `back_in_service` (rideTO saw the elevator or escalator reported back in service; no text) or `deactivated` (the alert left the feed). | `revision` | rideTO |
 | `observed_at` | time | When rideTO's poll wrote the row. See METHODOLOGY.md. | `2026-08-10T21:06:00.536-04:00` | rideTO |
 | `feed_updated_at` | time or null | The TTC's `lastUpdated` for this content. Null on `deactivated` rows. | `2026-08-06T11:13:06.087-04:00` | TTC, fixed |
 | `feed_updated_at_raw` | string or null | The same time as the TTC feed writes it: Toronto wall clock with a fake `Z`. Rebuilt from the instant. | `2026-08-06T11:13:06.087Z` | TTC |
-| `active_period_start` | time or null | Start of the alert's active period, when the feed gives one. In the `gtfsrt` build (1.4.0) it is null on every planned closure (`scheduled`) and elevator row, and set on every `alert` revision row from 2026-09-30 22:42 Toronto time on (3,900 rows). Null on all rows before that. In the `full` build it also holds the closure window of planned closures. | `2026-09-30T06:24:23.000-04:00` (revision 15667) | TTC, fixed |
+| `active_period_start` | time or null | Start of the alert's active period, when the feed gives one. In the `gtfsrt` build (1.4.1) it is null on every planned closure (`scheduled`) and elevator row, and set on every `alert` revision row from 2026-09-30 22:42 Toronto time on (3,900 rows). Null on all rows before that. In the `full` build it also holds the closure window of planned closures. | `2026-09-30T06:24:23.000-04:00` (revision 15667) | TTC, fixed |
 | `active_period_start_raw` | string or null | The same, as the TTC feed writes it. | `2026-08-10T23:59:00.000Z` | TTC |
-| `active_period_end` | time or null | End of the active period, when the feed gives one. In the `gtfsrt` build (1.4.0) it is set on 240 `alert` rows only; in the `full` build it also holds the end of planned closure windows. | `2026-10-01T02:47:00.000-04:00` (revision 15667) | TTC, fixed |
+| `active_period_end` | time or null | End of the active period, when the feed gives one. In the `gtfsrt` build (1.4.1) it is set on 240 `alert` rows only; in the `full` build it also holds the end of planned closure windows. | `2026-10-01T02:47:00.000-04:00` (revision 15667) | TTC, fixed |
 | `active_period_end_raw` | string or null | The same, as the TTC feed writes it. | `2026-08-11T03:30:00.000Z` | TTC |
 | `header_text` | string or null | The alert text. Cut at 500 characters (one row reaches the limit). Null on `deactivated` and `back_in_service` rows. | `29 Dufferin: Detour southbound via Lawrence Ave W, Caledonia Rd and Glencairn Ave due to a collision.` | TTC |
 | `description_text` | string or null | A copy of the header: rideTO's poller stored the header here, not the TTC's description. Equal to `header_text` in every row but one, where it is null (KNOWN_ISSUES.md, issue 6). Kept so that 1.0.0 readers keep working. For the TTC's own longer text, use `ttc_description`. | as above | TTC |
@@ -85,6 +85,7 @@ One row per `alert_id`, built from its published revision rows. Ordered by
 | `status_at_snapshot` | string | `ended` if the last row is a deactivation or `back_in_service`; `end_not_recorded` if it had left the feed but no end was written (KNOWN_ISSUES.md, issue 11); else `active` (still in the feed at the end of the snapshot). | `ended` | rideTO |
 | `ended_at` | time or null | `observed_at` of the last row, when `ended`. Per `alert_id`, not per outage: see the note below the table. | `2026-08-12T14:29:00.709-04:00` | rideTO |
 | `observed_minutes` | integer or null | Minutes from `first_observed_at` to `ended_at`, rounded. Null when not `ended`. Per `alert_id`, not per outage: see the note below the table. | `10` | rideTO |
+| `duration_flags` | list of strings | From 1.4.1. Why `observed_minutes` is not how long the disruption lasted. Empty when nothing is known to be wrong with it, and when there is no duration. `start_unknown`: it began before the archive. `ended_in_feed_outage`: the last row is a feed outage, not a real end. `includes_gap`: it ended and came back, and the minutes in between are counted (most elevators and escalators with more than one outage). | `["includes_gap"]` | rideTO |
 | `revision_count` | integer | Published `revision` rows (after folding). | `1` | rideTO |
 | `deactivation_count` | integer | `deactivated` rows. More than 1 means the alert left and came back. | `1` | rideTO |
 | `mass_deactivation_count` | integer | How many of those were feed outages. | `0` | rideTO |
@@ -108,6 +109,20 @@ outage lengths, use the revision rows (KNOWN_ISSUES.md, issue 13). For
 service alerts and planned closures, which keep the TTC's own alert id, they
 are one alert's span, still subject to feed outages (issue 3).
 
+## Corrections (`corrections.csv`)
+
+From 1.4.1. One row per `revision` row that rideTO filed as a planned closure
+although its text describes something happening at the time (KNOWN_ISSUES.md,
+issue 8). The rows in `revisions.*` and `alerts.*` keep the values they were
+stored with; nothing is changed there.
+
+| Field | Meaning | Example |
+|---|---|---|
+| `revision_id`, `alert_id`, `ttc_id`, `observed_at`, `affected_routes` | As in revisions. | `21080` |
+| `published_alert_kind`, `published_effect`, `published_categories` | What `revisions.*` says. | `scheduled`, `SCHEDULED_CLOSURE`, `SCHEDULED_CLOSURE` |
+| `reviewed_alert_kind`, `reviewed_effect`, `reviewed_categories` | What rideTO's parser gives the same words today. | `alert`, `SIGNIFICANT_DELAYS`, `DELAY` |
+| `reason` | `live_incident_filed_as_planned` (a Line 5 or 6 incident, misread because its text names the company that maintains the line) or `delay_filed_as_closure` (a delay put down to planned work). | `delay_filed_as_closure` |
+
 ## Manifest (`manifest.json`)
 
 | Field | Meaning |
@@ -118,7 +133,7 @@ are one alert's span, still subject to feed outages (issue 3).
 | `text_included` | False for a text-free build (TTC text fields left null). |
 | `field_set` | `gtfsrt` or `full` (see above). |
 | `scope` | `open-feed` (only kinds also in the GTFS-RT feed) or `all`. |
-| `revision_fields`, `alert_fields` | The fields this build's files hold, in order. |
+| `revision_fields`, `alert_fields`, `correction_fields` | The fields this build's files hold, in order. |
 | `coverage` | First and last day and time, and `until_exclusive`, the snapshot's end. |
-| `stats` | Row counts: source rows, folded repeats, published rows, alerts, corrected and flagged rows. Folded repeats have two totals: `repeats_folded_published`, the sum of `repeats_folded` in these files, and `repeats_folded_including_dropped`, which also counts repeats of rows the open-feed scope leaves out (KNOWN_ISSUES.md, issue 5); before 1.1.1 the second was called `repeats_folded`. `inferred_ends_left_out` (from 1.2.0) counts the end rows rideTO's database inferred rather than observed, which are left out (KNOWN_ISSUES.md, issue 11). `stats.ttc_description` has the description join's counts: when capturing started (`captured_from`), rows before and since then, rows with a description, and the `revision_id`s left null because they could not be matched (`revisions_unmatched`) or because the description changed while the row stood (`revisions_description_changed`). |
+| `stats` | Row counts: source rows, folded repeats, published rows, alerts, corrected and flagged rows. Folded repeats have two totals: `repeats_folded_published`, the sum of `repeats_folded` in these files, and `repeats_folded_including_dropped`, which also counts repeats of rows the open-feed scope leaves out (KNOWN_ISSUES.md, issue 5); before 1.1.1 the second was called `repeats_folded`. `corrections` (from 1.4.1) counts the rows of `corrections.csv`. `inferred_ends_left_out` (from 1.2.0) counts the end rows rideTO's database inferred rather than observed, which are left out (KNOWN_ISSUES.md, issue 11). `stats.ttc_description` has the description join's counts: when capturing started (`captured_from`), rows before and since then, rows with a description, and the `revision_id`s left null because they could not be matched (`revisions_unmatched`) or because the description changed while the row stood (`revisions_description_changed`). |
 | `files[]` | Every file with `path`, `rows` (null for documents), `bytes` and `sha256`. |

@@ -1,6 +1,6 @@
 # Licence
 
-This licence covers the rideTO TTC service alert archive, version 1.4.0 (the
+This licence covers the rideTO TTC service alert archive, version 1.4.1 (the
 `gtfsrt` build: `manifest.json` `field_set: "gtfsrt"`, `scope: "open-feed"`).
 
 This dataset has two parts with different owners.
@@ -43,8 +43,9 @@ https://creativecommons.org/licenses/by/4.0/. That covers: the parsed fields
 (`alert_kind`, `effect`, `categories`, `affected_routes`), `observed_at`, the
 ids (`revision_id`, `alert_id`), the `back_in_service` and `deactivated`
 events, the flags and counts (`mass_deactivation`,
-`repeats_folded`), the per-alert summary fields rideTO computes, and the
-documentation, including the flags described in KNOWN_ISSUES.md.
+`repeats_folded`), the per-alert summary fields rideTO computes, the reviewed
+values and reasons in `corrections.csv`, and the documentation, including the
+flags described in KNOWN_ISSUES.md.
 
 Credit: "rideTO TTC service alert archive".
 
