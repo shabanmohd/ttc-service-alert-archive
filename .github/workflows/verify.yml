@@ -1,0 +1,18 @@
+name: Check the release
+
+# Runs verify.py, the script anyone can run, on every release as published.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - run: python3 verify.py

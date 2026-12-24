@@ -1,5 +1,30 @@
 # Changelog
 
+## 1.5.0 (2026-12-24)
+
+Two new files. Same alerts, same rows and same days as 1.4.1: no value in
+`alerts.*`, `revisions.*` or `corrections.csv` changed, and every daily file
+keeps its checksum.
+
+- **New file: `outages.csv`.** One row for each time an elevator or escalator
+  was out: which one, at which station, when it began and ended, and how long
+  it lasted in the TTC's feed (DATA_DICTIONARY.md). It holds 3,440 outages.
+  Rows with no known start, and rows where the TTC's feed failed during the
+  outage, say so in `duration_flags`.
+- **New file: `verify.py`.** Run `python3 verify.py` to check a release
+  yourself. It checks each file's size, row count and checksum, and works every
+  alert summary and every outage out again from the event rows. On 1.4.0 it
+  finds the 96 cut ids that 1.4.1 corrected. It is under the MIT licence
+  (LICENCE.md, part 3); the terms for the data are unchanged.
+- **Elevator outages are counted better** (KNOWN_ISSUES.md, issue 13). Counting
+  by `alert_id`, as issue 13 said before, split an outage when it left the feed
+  for a minute, and counted some endings twice. By elevator there are 853
+  outages with a start and an end (was 871) and 11 with no recorded start (was
+  86). Half still end within 2.7 hours; 90% end within 16.8 hours (was 16.3),
+  or 13.4 hours without the outages the feed failed during.
+- `manifest.json`: `schema_version` is 4 (was 3), with `outage_fields` and
+  `stats.outages`.
+
 ## 1.4.1 (2026-12-24)
 
 A correction. Same alerts, same rows and same days as 1.4.0 (7,344 alerts,

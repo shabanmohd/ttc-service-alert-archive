@@ -94,8 +94,10 @@ the same files, byte for byte.
    days of them); one that differs stops the build. A planned closure row whose
    own words describe a live incident is listed in `corrections.csv`, and
    stays as it was stored (KNOWN_ISSUES.md, issue 8).
-10. **Files.** One gzipped JSON Lines file per Toronto day (by `observed_at`),
-    month folders, three CSVs, and `manifest.json` with SHA-256 checksums.
+10. **Outages.** `outages.csv` pairs the start and end rows of each elevator
+    and escalator (KNOWN_ISSUES.md, issue 13).
+11. **Files.** One gzipped JSON Lines file per Toronto day (by `observed_at`),
+    month folders, four CSVs, and `manifest.json` with SHA-256 checksums.
 
 ## Reproducing it
 
@@ -109,4 +111,8 @@ node scripts/archive-public/build.mjs --input snapshot.jsonl \
 
 The scripts are in rideTO's private repository and `fetch.mjs` needs read
 access to its database, so this section is a record of how the files were
-made; you cannot run it outside rideTO.
+made; you cannot run it outside rideTO. What you can run is `verify.py`: it
+works the summaries and the outages out again from the event rows and compares.
+It follows the same written rules as the builder, so it finds a file that
+breaks a rule, not a rule that is wrong. Every weekly release has to pass it
+before it is published.

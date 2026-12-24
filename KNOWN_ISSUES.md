@@ -208,7 +208,7 @@ feed item, and 1.1.0 takes the description from those copies.
   routes, shuttle buses), and the TTC can edit it without changing the
   header (the five rows above).
 
-## 13. One elevator id holds many outages: `observed_minutes` is not an outage length
+## 13. One elevator id holds many outages: use `outages.csv`
 
 An elevator's id is built from its elevator code and station (issue 9), so
 every outage of that elevator has the same `alert_id`. In `alerts.*` that id
@@ -216,29 +216,62 @@ is one row: `first_observed_at` is the start of its first outage, `ended_at`
 the end of its last, and `observed_minutes` the time between, including the
 weeks the elevator worked.
 
-- 201 of the 214 elevator ids are built this way. 151 of them hold two or
+- 201 of the 214 elevator ids are built this way. 154 of them hold two or
   more outages, and one holds 34.
 - For elevators, the median `observed_minutes` is 1,303 hours (208 ended
-  ids). The median outage is 2.7 hours, and 90% of outages end within 16.3
-  hours.
+  ids). The median outage is 2.7 hours, and 90% of outages end within 16.8
+  hours. Some of the long ones are not certain: see "Feed outages" below.
 - Escalator ids are built from the text, but the TTC often posts the same
-  text again for a later outage, so 361 of the 1,332 escalator ids also hold
-  more than one outage.
+  text again for a later outage, so 454 of the 1,332 escalator ids also hold
+  more than one outage. It also works the other way round: when the TTC
+  changes an escalator's text, often only the expected date, the same outage
+  goes on under a new id.
 
-**How to measure an outage.** Use `revisions.*`, one `alert_id` at a time,
-in `observed_at` order. An outage runs from a `revision` row to the next end
-row (`back_in_service` or `deactivated`) that is not a feed outage
-(`mass_deactivation` false, issue 3). More `revision` rows before that end
-are changes to the same outage. Counted this way, elevators have 871
-outages with a start and an end, at 81 stations. 86 more ends have no
+**`outages.csv` sorts this out** (from 1.5.0). It has one row per outage of
+one elevator or escalator, made from the revision rows:
+
+- An outage runs from a `revision` row to the next end row
+  (`back_in_service` or `deactivated`) that is not a feed outage
+  (`mass_deactivation` false, issue 3). More `revision` rows before that end
+  are changes to the same outage.
+- Rows of the same machine (its type, station and code) are one outage when
+  they overlap, or when one follows the other within 90 seconds. rideTO reads
+  the feed every 60 seconds, so that is at most one reading without it.
+- The code is the one in the `alert_id` when it has one, because the TTC's
+  texts sometimes shorten it. Otherwise it is the one in the text.
+- A few texts name no code, and neither does the id. Then the same station and
+  the same place ("between concourse and Line 5 centre platform west side") is
+  the same machine. It gets a code only when exactly one coded machine is at
+  that place. A later release can learn such a code and correct the row.
+
+Counted this way, elevators have 853
+outages with a start and an end, at 81 stations. 11 more ends have no
 recorded start, and 6 outages were still open at the end of the snapshot.
 
-**Ends with no start.** An end row that follows another end row, with no
+**Outages with no start.** An end row that follows another end row, with no
 `revision` between them, is an outage whose start was not recorded. The
 elevator or escalator came back into the feed with the same text, which adds
-no row (issue 4), or the outage began before 2026-08-09 (issue 2). Leave
-these out of durations. They are common for escalators: of 2,593 escalator
-outages with an end, 807 have an unknown start.
+no row (issue 4), or the outage began before 2026-08-09 (issue 2). They have
+no `duration_minutes`. They are common for escalators: of 2,542 escalator
+outages with an end, 799 have an unknown start.
+
+**Feed outages.** When the TTC's feed failed during an outage, nobody can say
+whether the machine came back in the meantime. The outage is kept as one row
+and marked `feed_outage_during`. Work your answer out with and without them:
+leaving them out also leaves out more of the long ones. 815 of the 853 elevator
+outages with a start and an end have no such mark. For those the median is
+2.7 hours, and 90% end within 13.4 hours.
+
+**What it cannot show.** `duration_minutes` is how long the alert was in the
+TTC's feed, as rideTO saw it. It is not a repair time. An elevator that was out
+with no alert is not here, and an alert left up after a repair makes an outage
+look longer.
+
+Up to 1.4.1 this issue told you to count by `alert_id`. For the days to
+2026-12-20 that gave 871 elevator outages with a start and an end where there
+are 853, and 86 ends with no start where there are 11: most of the 86 were one
+ending seen twice, first as the alert leaving the feed and a minute later as
+the "back in service" notice.
 
 ## 14. One TTC alert can be several rows: how to count
 
@@ -260,8 +293,8 @@ number once. For one route, count each number once among the rows whose
 `affected_routes` hold that route. Do not count whole `ttc_id` values per
 route: an alert can start as `74342-1` and go on as `74342` on the same branch.
 
-- **Elevators and escalators have no `ttc_id`.** Count their outages from the
-  revision rows (issue 13).
+- **Elevators and escalators have no `ttc_id`.** Their outages are in
+  `outages.csv` (issue 13).
 - **`effect` is wider and narrower than its name.** `NO_SERVICE` includes
   trains passing one station without stopping. A stretch with no trains where
   shuttle buses run is often filed `SHUTTLE`. To count unplanned stoppages,

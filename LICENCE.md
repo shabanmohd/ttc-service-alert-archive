@@ -1,9 +1,9 @@
 # Licence
 
-This licence covers the rideTO TTC service alert archive, version 1.4.1 (the
+This licence covers the rideTO TTC service alert archive, version 1.5.0 (the
 `gtfsrt` build: `manifest.json` `field_set: "gtfsrt"`, `scope: "open-feed"`).
 
-This dataset has two parts with different owners.
+This dataset has two parts with different owners, and one small program.
 
 ## 1. The TTC's data: Open Government Licence - Toronto
 
@@ -43,11 +43,36 @@ https://creativecommons.org/licenses/by/4.0/. That covers: the parsed fields
 (`alert_kind`, `effect`, `categories`, `affected_routes`), `observed_at`, the
 ids (`revision_id`, `alert_id`), the `back_in_service` and `deactivated`
 events, the flags and counts (`mass_deactivation`,
-`repeats_folded`), the per-alert summary fields rideTO computes, the reviewed
+`repeats_folded`), the per-alert summary fields rideTO computes, the rows of
+`outages.csv` apart from the TTC's text in them, the reviewed
 values and reasons in `corrections.csv`, and the documentation, including the
 flags described in KNOWN_ISSUES.md.
 
 Credit: "rideTO TTC service alert archive".
+
+## 3. The check script: MIT
+
+`verify.py` is a program, not data, so it has a software licence:
+
+> Copyright (c) 2026 rideTO
+>
+> Permission is hereby granted, free of charge, to any person obtaining a copy
+> of this software and associated documentation files (the "Software"), to deal
+> in the Software without restriction, including without limitation the rights
+> to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+> copies of the Software, and to permit persons to whom the Software is
+> furnished to do so, subject to the following conditions:
+>
+> The above copyright notice and this permission notice shall be included in all
+> copies or substantial portions of the Software.
+>
+> THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+> IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+> FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+> AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+> LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+> OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+> SOFTWARE.
 
 ## No warranty
 

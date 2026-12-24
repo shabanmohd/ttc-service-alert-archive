@@ -1,8 +1,8 @@
 {
   "dataset": "rideto-ttc-alert-archive",
-  "dataset_version": "1.4.1",
-  "schema_version": 3,
-  "generated_at": "2026-12-24T07:14:33.000Z",
+  "dataset_version": "1.5.0",
+  "schema_version": 4,
+  "generated_at": "2026-12-24T03:07:31-05:00",
   "time_zone": "America/Toronto",
   "text_included": true,
   "field_set": "gtfsrt",
@@ -61,6 +61,23 @@
     "reviewed_categories",
     "reason"
   ],
+  "outage_fields": [
+    "outage_id",
+    "equipment_type",
+    "equipment_code",
+    "station",
+    "started_at",
+    "ended_at",
+    "duration_minutes",
+    "duration_flags",
+    "status",
+    "ended_by",
+    "revision_count",
+    "alert_ids",
+    "end_revision_id",
+    "first_header_text",
+    "last_header_text"
+  ],
   "coverage": {
     "first_day": "2026-08-09",
     "last_day": "2026-12-20",
@@ -83,6 +100,7 @@
     "alerts_active_at_snapshot": 20,
     "alerts_end_not_recorded": 32,
     "corrections": 81,
+    "outages": 3440,
     "a1_corrected_rows": null,
     "mass_deactivation_rows": 662,
     "mass_deactivation_polls": 27,
@@ -114,14 +132,14 @@
     {
       "path": "CHANGELOG.md",
       "rows": null,
-      "bytes": 9736,
-      "sha256": "1f93ef65df1c3b2bb53e3505b3eb99b08d8ab71e1959a17e947727902ef36b71"
+      "bytes": 11186,
+      "sha256": "1646b83a3c690f07424a8224bb187c9d3d66260fecdbf71a0188f99ed813c401"
     },
     {
       "path": "DATA_DICTIONARY.md",
       "rows": null,
-      "bytes": 14464,
-      "sha256": "0b314ed0a663af24eee62480c937a667f2b7d318f568630dcd52e8f421a88a31"
+      "bytes": 16974,
+      "sha256": "7ab3fc611b5620d0c54ca33c48e4f72009883e2cf482b351dd286836b1b8bf04"
     },
     {
       "path": "DATA_QUALITY_REGISTER.md",
@@ -132,26 +150,26 @@
     {
       "path": "KNOWN_ISSUES.md",
       "rows": null,
-      "bytes": 15813,
-      "sha256": "1032f02f5f5c9e1c2b8a7794ed20c249bbd5be102a83ada72ce545f863fdbed8"
+      "bytes": 17738,
+      "sha256": "13420e1dc6e47346053b09c21e1e70113a8dafe8de5035ed279c0f1b3fb34c1e"
     },
     {
       "path": "LICENCE.md",
       "rows": null,
-      "bytes": 2607,
-      "sha256": "7e9354354e067af03fbc3173905aec8544fe51eb7b3cf24e721b80a02f0d3d0b"
+      "bytes": 3873,
+      "sha256": "7ab5d115feab4ec0e9768ba4faddb98a39c5ad28d1b1bf834dca2ea12bdb9fa1"
     },
     {
       "path": "METHODOLOGY.md",
       "rows": null,
-      "bytes": 6453,
-      "sha256": "c07f696ff6893ec546453525954e21b130c9ad259cbd724a0ffc3be471303063"
+      "bytes": 6867,
+      "sha256": "9b8f7ba2fb9aedfd83233ead0acdd28c9525341b53d23021903aba209451bf1b"
     },
     {
       "path": "README.md",
       "rows": null,
-      "bytes": 8888,
-      "sha256": "2e484c7a453d2d8280f982c6655b6987e22dbc6c37d9fe22a098e37e2c722f74"
+      "bytes": 10156,
+      "sha256": "ffeb600bc340b73044b3121ebcf631a7736be1279bb4f2b312ed581cf937dfc8"
     },
     {
       "path": "alerts.csv",
@@ -170,6 +188,12 @@
       "rows": 81,
       "bytes": 18219,
       "sha256": "04787e7273aeddf4b4d1385c1771306f1e5a8341c2c4db5426438dc64c2857cc"
+    },
+    {
+      "path": "outages.csv",
+      "rows": 3440,
+      "bytes": 1213012,
+      "sha256": "6a1fdc1efcf72aa09baf1a2bdb27a0ef2f604e80f0b1c04c5d505ae78e6321a7"
     },
     {
       "path": "revisions.csv",
@@ -980,6 +1004,12 @@
       "rows": 101,
       "bytes": 5244,
       "sha256": "62a6bb1c02fc09376cb03d9e6d8a11d9267df522c6c8e9d695ee8d103f0f9569"
+    },
+    {
+      "path": "verify.py",
+      "rows": null,
+      "bytes": 22982,
+      "sha256": "f408af78ed2d01e648ea4bf2985af7f3cd55f9756c35527166f00a9d4124e85f"
     }
   ]
 }
