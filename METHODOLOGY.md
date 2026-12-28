@@ -106,7 +106,7 @@ the same files, byte for byte.
 node scripts/archive-public/fetch.mjs --out snapshot.jsonl \
      --captures-out captures.jsonl                                  # read-only SELECTs
 node scripts/archive-public/build.mjs --input snapshot.jsonl \
-     --captures captures.jsonl --out ./dataset --until 2026-12-21 \
+     --captures captures.jsonl --out ./dataset --until 2026-12-28 \
      --gtfsrt-fields --open-feed-scope --end-not-recorded end-not-recorded.txt
 ```
 

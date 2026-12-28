@@ -1,6 +1,6 @@
 # Licence
 
-This licence covers the rideTO TTC service alert archive, version 1.5.1 (the
+This licence covers the rideTO TTC service alert archive, version 1.6.0 (the
 `gtfsrt` build: `manifest.json` `field_set: "gtfsrt"`, `scope: "open-feed"`).
 
 This dataset has two parts with different owners, and one small program.

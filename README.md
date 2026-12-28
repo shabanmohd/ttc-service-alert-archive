@@ -7,8 +7,8 @@ why"). The TTC's own feed shows only what is true right now. When
 an alert changes, the old text is gone, and when it ends, the alert
 disappears. This archive keeps the history.
 
-**Version 1.5.1 (2026-12-24).** 2026-08-09 to 2026-12-20, 134 days, 7,344
-alert records, 19,204 recorded events. A new release comes out every Monday.
+**Version 1.6.0 (2026-12-28).** 2026-08-09 to 2026-12-27, 141 days, 7,584
+alert records, 19,881 recorded events. A new release comes out every Monday.
 
 Made by rideTO, an independent app for TTC riders (rideto.ca). rideTO is not
 the TTC and is not endorsed by the TTC.
@@ -187,8 +187,8 @@ complete day since the previous release, up to the end of the Sunday before
 it (Toronto time), so no release stops partway through a day. That does not
 mean rideTO saw everything: when its own reader or the TTC's feed is down, it
 misses what happens (KNOWN_ISSUES.md, issues 3 and 7). Each version is
-listed in CHANGELOG.md with its coverage. Version 1.5.1 runs to the end of
-2026-12-20.
+listed in CHANGELOG.md with its coverage. Version 1.6.0 runs to the end of
+2026-12-27.
 
 A new release adds new daily files and leaves the earlier ones as they were,
 with two exceptions. A repeat seen in the new week is counted on the first
@@ -248,7 +248,7 @@ Toronto. rideTO's added fields and documentation are under CC BY 4.0, and
 
 ## How to cite
 
-> rideTO (2026). *TTC service alert archive*, version 1.5.1 [data set].
+> rideTO (2026). *TTC service alert archive*, version 1.6.0 [data set].
 > Coverage 2026-08-09 to the `coverage.last_day` in manifest.json. Source
 > data: Toronto Transit Commission live service alerts. URL:
 > https://github.com/shabanmohd/ttc-service-alert-archive

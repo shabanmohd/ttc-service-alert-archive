@@ -4,7 +4,7 @@ Each issue says what is wrong, when, how many rows, and what this dataset
 does about it. Issues 1 and 5 mention fields (`feed_updated_at`, `*_raw`,
 `a1_corrected`, `content_hash`) that only the `full` build has; in the
 `gtfsrt` build issue 1 touches no field at all. Counts are for this build
-(open-feed scope, up to the end of 2026-12-20 Toronto time) unless they say
+(open-feed scope, up to the end of 2026-12-27 Toronto time) unless they say
 otherwise. Register references (A1, A3 and so on) point to rideTO's data
 quality register.
 
@@ -59,7 +59,7 @@ last row is one of these.
 
 When an alert left the feed and came back with identical text, poll-alerts
 did not add a revision (it compares with the last archived revision). The
-result is two `deactivated` rows in a row for the same alert: 1,331 such
+result is two `deactivated` rows in a row for the same alert: 1,369 such
 pairs. The second deactivation means the alert was back in the feed in
 between, from an unknown time.
 
@@ -94,11 +94,15 @@ carry, so it is left out.
 ## 7. Overnight stretches with no rows
 
 The longest gaps between rows are 3 to 7 hours. Most fall overnight or early
-in the morning (the longest: 2026-12-13, 11:49 p.m. to 6:21 a.m. Toronto
-time, about 6.5 hours). Some are in daytime: 2026-09-07 (Labour Day) 9:31 a.m. to 1:22 p.m.,
-2026-11-08 11:27 a.m. to 2:55 p.m. and 2026-11-29 10:02 a.m. to 1:15 p.m. A
-row is written only when something changes, so a quiet period and a polling
-outage look the same here. No day has zero rows.
+in the morning (the longest: 2026-12-25, 3:46 a.m. to 10:20 a.m. Toronto
+time, about 6.6 hours). Some are in daytime: 2026-09-07 (Labour Day) 9:31 a.m. to 1:22 p.m.,
+2026-11-08 11:27 a.m. to 2:55 p.m., 2026-11-29 10:02 a.m. to 1:15 p.m. and
+2026-12-26 (Boxing Day) 8:37 a.m. to 1:21 p.m. A row is written only when
+something changes, so a quiet period and a polling outage look the same here.
+The gaps of 2026-12-25 and 2026-12-26 were checked and were quiet: the job that
+reads the feed ran every minute, and no TTC alert number is missing. In the
+second, one escalator outage came back with the same words, so its start has no
+row (issue 4). No day has zero rows.
 
 ## 8. Things in the feed that need care (not errors in the data)
 
@@ -185,14 +189,14 @@ feed item, and 1.1.0 takes the description from those copies.
 - **Before 2026-10-18 the field is always empty.** Nothing was kept, so the
   TTC's descriptions from 2026-08-09 to 2026-10-17 are lost. An empty
   `ttc_description` there does not mean the TTC sent none.
-- **Since then** (4,505 revision rows in this build), 139 rows have a
+- **Since then** (4,830 revision rows in this build), 142 rows have a
   description. On most rows the TTC sent none, or sent the header again, so
   the field is empty.
 - **How a row is matched.** The raw copy must be the same alert (the
   `alert_id` rideTO stored it as, checked again by rebuilding the id from the
   raw item), have exactly the row's header, and have been in the feed while
-  the row was the alert's latest version. All 8,775 usable copies passed the
-  id check; none disagreed. Slow-zone copies (142) are not used: they are not
+  the row was the alert's latest version. All 8,505 usable copies passed the
+  id check; none disagreed. Slow-zone copies (147) are not used: they are not
   in this build.
 - **Left empty when not certain** (6 rows since 2026-10-18):
   - revision 20352 (a planned closure, 2026-10-21): the raw copy was first
@@ -206,7 +210,7 @@ feed item, and 1.1.0 takes the description from those copies.
   seen 2026-10-14) had a description from 2026-10-18 on; it is not attached.
 - **Service resumed notices carry the old text.** When a "Regular service
   has resumed" notice has a description, it is nearly always the ended
-  disruption's: 107 of the 108 raw copies of such notices with a description
+  disruption's: 103 of the 104 raw copies of such notices with a description
   repeated the description the same TTC alert had during the disruption. It
   describes the disruption, not the resumption. Those notices are not in
   this build (README.md, "What is left out"), and a `back_in_service` row
@@ -225,13 +229,13 @@ is one row: `first_observed_at` is the start of its first outage, `ended_at`
 the end of its last, and `observed_minutes` the time between, including the
 weeks the elevator worked.
 
-- 201 of the 214 elevator ids are built this way. 154 of them hold two or
+- 201 of the 214 elevator ids are built this way. 156 of them hold two or
   more outages, and one holds 34.
-- For elevators, the median `observed_minutes` is 1,303 hours (208 ended
-  ids). The median outage is 2.7 hours, and 90% of outages end within 16.8
+- For elevators, the median `observed_minutes` is 1,421 hours (214 ended
+  ids). The median outage is 2.7 hours, and 90% of outages end within 17.6
   hours. Some of the long ones are not certain: see "Feed outages" below.
 - Escalator ids are built from the text, but the TTC often posts the same
-  text again for a later outage, so 454 of the 1,332 escalator ids also hold
+  text again for a later outage, so 466 of the 1,348 escalator ids also hold
   more than one outage. It also works the other way round: when the TTC
   changes an escalator's text, often only the expected date, the same outage
   goes on under a new id.
@@ -252,29 +256,29 @@ one elevator or escalator, made from the revision rows:
   the same place ("between concourse and Line 5 centre platform west side") is
   the same machine. It gets a code only when exactly one coded machine is at
   that place: 2 outages here (`outage_id` 5202 and 6822). A later release can
-  learn such a code and correct the row. 17 outages have no code.
+  learn such a code and correct the row. 18 outages have no code.
 
 **One machine is its type, station and code together.** The codes of Lines 5
 and 6 are short and repeat: 8 of them are both an elevator and an escalator of
 the same station (Eglinton and Mount Dennis).
 
-Counted this way, elevators have 853
-outages with a start and an end, at 81 stations. 11 more ends have no
-recorded start, and 6 outages were still open at the end of the snapshot.
+Counted this way, elevators have 887
+outages with a start and an end, at 81 stations. 12 more ends have no
+recorded start, and 0 outages were still open at the end of the snapshot.
 
 **Outages with no start.** An end row that follows another end row, with no
 `revision` between them, is an outage whose start was not recorded. The
 elevator or escalator came back into the feed with the same text, which adds
 no row (issue 4), or the outage began before 2026-08-09 (issue 2). They have
-no `duration_minutes`. They are common for escalators: of 2,542 escalator
-outages with an end, 799 have an unknown start.
+no `duration_minutes`. They are common for escalators: of 2,626 escalator
+outages with an end, 837 have an unknown start.
 
 **Feed outages.** When the TTC's feed failed during an outage, nobody can say
 whether the machine came back in the meantime. The outage is kept as one row
 and marked `feed_outage_during`. Work your answer out with and without them:
-leaving them out also leaves out more of the long ones. 815 of the 853 elevator
+leaving them out also leaves out more of the long ones. 849 of the 887 elevator
 outages with a start and an end have no such mark. For those the median is
-2.7 hours, and 90% end within 13.4 hours.
+2.7 hours, and 90% end within 14.5 hours.
 
 **What it cannot show.** `duration_minutes` is how long the alert was in the
 TTC's feed, as rideTO saw it. It is not a repair time. An elevator that was out
@@ -298,7 +302,7 @@ alert's first words. So one TTC alert can have several rows:
 - **It covers several branches.** The TTC sends one item per branch and numbers
   them `77646`, `77646-1`, `77646-2`.
 
-This build has 5,798 service alert and planned closure rows for 5,223 TTC
+This build has 6,022 service alert and planned closure rows for 5,424 TTC
 alert numbers. Counting rows makes a route with long, often reworded
 disruptions look worse than it was.
 
@@ -318,8 +322,8 @@ route: an alert can start as `74342-1` and go on as `74342` on the same branch.
   shuttle buses run is often filed `SHUTTLE`. To count unplanned stoppages,
   look for "No service" in the `header_text` of the rows whose kind is `alert`
   after the step above. README.md has the code.
-- **What that gives.** In this build 156 alerts on Line 1, 223 on Line 2, 10 on
-  Line 4, 89 on Line 5 and 73 on Line 6. Without the corrections it would be 75
+- **What that gives.** In this build 159 alerts on Line 1, 231 on Line 2, 10 on
+  Line 4, 98 on Line 5 and 73 on Line 6. Without the corrections it would be 84
   on Line 5 and 55 on Line 6, and the same on the others. Up to 1.5.0 this
   issue left the corrections out. If you counted Line 5 or 6 that way, please
   run it again.

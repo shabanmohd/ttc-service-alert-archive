@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.6.0 (2026-12-28)
+
+- Coverage extended by seven days, to the end of 2026-12-27 (677 rows,
+  collected and built exactly as in 1.5.1).
+- Earlier rows: all 19,204 rows of 1.5.1 are unchanged. Every daily file of
+  1.5.1 keeps its checksum.
+- `alerts.*`: 240 new alerts, and 94 earlier alerts changed by the new days:
+  13 that were active at the end of 1.5.1 have ended, 4 that had ended came
+  back and are active again, and 77 got another row.
+- Alerts with no recorded end: still 32 (KNOWN_ISSUES.md, issue 11). Every
+  alert that would be called `active` was checked again against rideTO's
+  live table just after the snapshot; none of the 11 had left the feed.
+- Documents: counts refreshed for the new days. LICENCE.md now names version
+  1.6.0; its terms are unchanged.
+
 ## 1.5.1 (2026-12-24)
 
 A correction. Same alerts, same rows and same days as 1.5.0: no value in
